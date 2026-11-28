@@ -202,7 +202,8 @@ Run every command in Git Bash, from the repository root, one block at a time.
 ### 03.06 — Dedup Job and DuckDB Read-Back
 
 1. Create the engines' principal with the names you choose:
-   [How to Run, 3.3 Polaris Engine Access](../../HOW_TO_RUN.md#33-polaris-engine-access), steps 5 to 7.
+   [How to Run, 3.3 Polaris Engine Access](../../HOW_TO_RUN.md#33-polaris-engine-access), steps 5 and 6
+   (`up.sh` creates the Secret).
    - Expected result: `principals list` (same CLI options as in step 5 of How to Run 3.3) shows your
      principal; `kubectl -n spark get secret polaris-credentials` and
      `kubectl -n duckdb get secret polaris-credentials` both find the Secret.
