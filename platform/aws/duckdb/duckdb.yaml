@@ -97,11 +97,14 @@ spec:
               containerPort: 9494
             - name: ui
               containerPort: 4213
-          # Requests so Auto Mode sizes the node; limits after measuring (D-018)
+          # Requests from measured idle usage; memory limit = memory request, no CPU limit (D-092;
+          # values in specs/06-workload-resource-sizing/03-measure/spec.md#results)
           resources:
             requests:
-              cpu: 500m
-              memory: 2Gi
+              cpu: 2m
+              memory: 92Mi
+            limits:
+              memory: 92Mi
           volumeMounts:
             - name: config
               mountPath: /config

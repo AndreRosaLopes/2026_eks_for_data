@@ -77,11 +77,14 @@ spec:
             exec:
               command: ["pg_isready", "-U", "postgres"]
             periodSeconds: 10
-          # Requests so Auto Mode sizes the node; limits after measuring (D-018)
+          # Requests from measured idle usage; memory limit = memory request, no CPU limit (D-092;
+          # values in specs/06-workload-resource-sizing/03-measure/spec.md#results)
           resources:
             requests:
-              cpu: 250m
-              memory: 1Gi
+              cpu: 8m
+              memory: 30Mi
+            limits:
+              memory: 30Mi
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql

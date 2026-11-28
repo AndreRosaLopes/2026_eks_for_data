@@ -419,7 +419,20 @@ The steps of [3.1](#31-bring-up). What the infrastructure creates and why:
    terraform -chdir=infra/aws/cluster apply tfplan
    ```
 
-5. **Velero,** before Argo CD starts any database
+5. **Point `kubectl` to the cluster and add the m6a.large NodePool,** before any workload pod, so
+   Velero, Argo CD and the services start on m6a.large nodes
+   ([D-095](docs/decisions/095-node-instance-type.md),
+   [D-096](docs/decisions/096-nodepool-location.md)):
+
+   ```bash
+   aws eks update-kubeconfig --name eks-for-data --region us-east-1
+   ```
+
+   ```bash
+   kubectl apply -f infra/aws/cluster/nodepool.yaml
+   ```
+
+6. **Velero,** before Argo CD starts any database
    ([D-078](docs/decisions/078-velero-installation-and-restore-order.md)):
 
    ```bash
@@ -428,12 +441,6 @@ The steps of [3.1](#31-bring-up). What the infrastructure creates and why:
 
    ```bash
    terraform -chdir=infra/aws/backup apply
-   ```
-
-6. **Point `kubectl` to the cluster:**
-
-   ```bash
-   aws eks update-kubeconfig --name eks-for-data --region us-east-1
    ```
 
 7. **Namespaces and Secrets.** Source Postgres, with the `airbyte` user password, which Postgres

@@ -72,7 +72,14 @@ spec:
             exec:
               command: ["pg_isready", "-U", "postgres"]
             periodSeconds: 10
-          # No requests: measured first (D-018)
+          # Requests from measured idle usage; memory limit = memory request, no CPU limit (D-092;
+          # values in specs/06-workload-resource-sizing/03-measure/spec.md#results)
+          resources:
+            requests:
+              cpu: 6m
+              memory: 35Mi
+            limits:
+              memory: 35Mi
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql

@@ -82,14 +82,47 @@ spec:
               create: true
               annotations:
                 eks.amazonaws.com/role-arn: arn:aws:iam::283429977024:role/eks-for-data-airflow
+        # Requests from measured idle usage; memory limit = memory request, no CPU limit (D-092;
+        # values in specs/06-workload-resource-sizing/03-measure/spec.md#results). Task pods and
+        # jobs have none until measured (D-097).
         apiServer:
           serviceAccount:
             annotations:
               eks.amazonaws.com/role-arn: arn:aws:iam::283429977024:role/eks-for-data-airflow
+          resources:
+            requests: { cpu: 5m, memory: 311Mi }
+            limits: { memory: 311Mi }
         triggerer:
           serviceAccount:
             annotations:
               eks.amazonaws.com/role-arn: arn:aws:iam::283429977024:role/eks-for-data-airflow
+          resources:
+            requests: { cpu: 257m, memory: 573Mi }
+            limits: { memory: 573Mi }
+          logGroomerSidecar:
+            resources:
+              requests: { cpu: "0", memory: 2Mi }
+              limits: { memory: 2Mi }
+        scheduler:
+          resources:
+            requests: { cpu: 354m, memory: 717Mi }
+            limits: { memory: 717Mi }
+          logGroomerSidecar:
+            resources:
+              requests: { cpu: "0", memory: 2Mi }
+              limits: { memory: 2Mi }
+        dagProcessor:
+          resources:
+            requests: { cpu: 317m, memory: 608Mi }
+            limits: { memory: 608Mi }
+          logGroomerSidecar:
+            resources:
+              requests: { cpu: "0", memory: 5Mi }
+              limits: { memory: 5Mi }
+        statsd:
+          resources:
+            requests: { cpu: 6m, memory: 11Mi }
+            limits: { memory: 11Mi }
 
         env:
           # AWS connection for the logs, with no keys: credentials come from IRSA
