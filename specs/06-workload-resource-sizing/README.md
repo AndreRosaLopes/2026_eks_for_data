@@ -19,6 +19,14 @@ them. The end-to-end verification proves the phase [Done When](plan.md#done-when
 No manual check: this step only updates the roadmap in [README §3](../../README.md#3-phases)
 ([spec](01-roadmap/spec.md)).
 
+### 06.02 — metrics-server
+
+No manual check: every check is automated and was run by the agent
+([spec, Verification Plan](02-metrics-server/spec.md#verification-plan)). Expected results:
+`./scripts/up.sh` installs the `metrics-server` EKS add-on (`ACTIVE`, `v0.9.1-eksbuild.2`) with the
+cluster, and `kubectl top nodes` and `kubectl top pods -A` show the CPU and memory of every node and
+platform pod.
+
 ## End-to-End Verification
 
 Written on the last step.
@@ -29,3 +37,4 @@ The whole environment: [How to Run, 3.5 Turn Off](../../HOW_TO_RUN.md#35-turn-of
 teardown is in its spec:
 
 - [06.01 — Roadmap](01-roadmap/spec.md#teardown)
+- [06.02 — metrics-server](02-metrics-server/spec.md#teardown)

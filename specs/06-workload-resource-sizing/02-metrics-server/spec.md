@@ -1,6 +1,6 @@
 # 06.02 — metrics-server: Specification
 
-Status: Approved
+Status: Implemented
 Phase: [06 — Workload Resource Sizing](../plan.md)
 
 ## Design
@@ -27,11 +27,11 @@ agent.
 
 | # | Type | Check | Command or Action | Expected Result | Result |
 |---|---|---|---|---|---|
-| 1 | Automated | Only the add-on changes | `terraform plan` on `infra/aws/cluster` | One resource to add (`aws_eks_addon` for `metrics-server`); nothing to change or destroy | Pending |
-| 2 | Automated | Add-on installed and pinned | `terraform apply`, then `aws eks describe-addon` | Status `ACTIVE`, version `v0.9.1-eksbuild.2` | Pending |
-| 3 | Automated | Metrics API serves node usage | `kubectl top nodes` | CPU and memory for every `Ready` node | Pending |
-| 4 | Automated | Metrics API serves pod usage | `kubectl top pods -A` | CPU and memory for the platform pods | Pending |
-| 5 | Automated | Every bring-up installs it | `terraform plan` on `infra/aws/cluster` after the apply | No changes: the add-on is part of the cluster root that `up.sh` applies | Pending |
+| 1 | Automated | Only the add-on changes | `terraform plan` on `infra/aws/cluster` | One resource to add (`aws_eks_addon` for `metrics-server`); nothing to change or destroy | Pass: `module.eks.aws_eks_addon.this["metrics-server"]` will be created; 1 to add, 0 to change, 0 to destroy |
+| 2 | Automated | Add-on installed and pinned | `terraform apply`, then `aws eks describe-addon` | Status `ACTIVE`, version `v0.9.1-eksbuild.2` | Pass: `ACTIVE`, `v0.9.1-eksbuild.2`; Deployment 2/2 ready, requests 100m/200Mi, memory limit 400Mi |
+| 3 | Automated | Metrics API serves node usage | `kubectl top nodes` | CPU and memory for every `Ready` node | Pass: 3 nodes, 56m–137m CPU, 1920Mi–2440Mi memory (62–79%) |
+| 4 | Automated | Metrics API serves pod usage | `kubectl top pods -A` | CPU and memory for the platform pods | Pass: 31 pods in every platform namespace |
+| 5 | Automated | Every bring-up installs it | `terraform plan` on `infra/aws/cluster` after the apply | No changes: the add-on is part of the cluster root that `up.sh` applies | Pass: "No changes. Your infrastructure matches the configuration." |
 
 ## Teardown
 
