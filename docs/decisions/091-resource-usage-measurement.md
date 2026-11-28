@@ -1,6 +1,6 @@
 # D-091 — How Resource Usage Is Measured
 
-Status: Accepted
+Status: Superseded by D-093
 Date: 2026-11-28
 Phase: specs/06-workload-resource-sizing
 

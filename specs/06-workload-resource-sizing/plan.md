@@ -12,8 +12,8 @@ be measured again at any time and HPA or VPA remain possible later.
 ## Scope
 
 - The metrics-server EKS community add-on, pinned, in `infra/aws/cluster`
-- Measuring CPU and memory per container during four scenarios: bring-up (continue), idle, an
-  Airbyte sync and the Spark DAG run
+- Measuring CPU and memory per container with the platform idle; startup and work peaks are
+  corrected after the next bring-up
 - Requests and memory limits for Argo CD, Velero, Airflow (components, log groomers, jobs and task
   pods), Polaris, the catalog Postgres, the Airflow Postgres, the Spark Operator, Airbyte
   (components, its database and its sync job pods), the source Postgres and DuckDB
@@ -46,10 +46,13 @@ Every check is run automatically by Claude:
 - [D-090 — metrics-server Installation](../../docs/decisions/090-metrics-server-installation.md)
 - [D-091 — How Resource Usage Is Measured](../../docs/decisions/091-resource-usage-measurement.md)
 - [D-092 — Resource Sizing Rule](../../docs/decisions/092-resource-sizing-rule.md)
+- [D-093 — Measurement Scenarios](../../docs/decisions/093-measurement-scenarios.md)
+- [D-094 — Where the Sampling Lives](../../docs/decisions/094-sampling-location.md)
 
 **Divergences (principle 7):**
 
 - D-018 is superseded by D-092.
+- D-091 is superseded by D-093 on the scenarios (idle only); its sampling method is kept.
 - README §3 has no phase 06 row; added in 06.01.
 - README §2 lists Prometheus and Grafana for observability; metrics-server does not replace them, and
   they stay a later phase.
@@ -60,7 +63,7 @@ Every check is run automatically by Claude:
 |---|---|---|
 | 06.01 | [Roadmap](01-roadmap/spec.md): README §3, the phase 06 row added from this plan | Done |
 | 06.02 | [metrics-server](02-metrics-server/spec.md): the pinned add-on in `infra/aws/cluster`; `kubectl top` works after `up.sh` | Done |
-| 06.03 | [Measure](03-measure/spec.md): CPU and memory per container in the four scenarios, recorded as p95 and peak | To do |
+| 06.03 | [Measure](03-measure/spec.md): CPU and memory per container with the platform idle, recorded as p95 and peak | In progress |
 | 06.04 | [Requests and limits, end to end](04-requests-and-limits/spec.md): the D-092 values in the charts, manifests and Terraform; a full `down.sh` and `up.sh` cycle with every "Done When" check | To do |
 
 Left to the step specs: the exact chart value keys of each component, the sampling interval and
