@@ -18,6 +18,7 @@ results).
 | 03 — Processing: Spark and Iceberg | In progress (03.01 to 03.05 done) | [Run](specs/03-processing-spark-iceberg/HOW_TO_RUN.md) | [Verify](specs/03-processing-spark-iceberg/README.md) |
 | 04 — Orchestration: Airflow for Airbyte and Spark | In progress (04.01 to 04.03 done) | [Run](specs/04-orchestration-airflow/HOW_TO_RUN.md) | [Verify](specs/04-orchestration-airflow/README.md) |
 | 05 — Lab state: Velero keeps the databases and buckets between environments | Done | [Run](specs/05-lab-state-persistence/HOW_TO_RUN.md) | [Verify](specs/05-lab-state-persistence/README.md) |
+| 06 — Resource sizing: every workload declares requests measured from real usage | In progress (06.01 done) | [Run](specs/06-workload-resource-sizing/HOW_TO_RUN.md) | [Verify](specs/06-workload-resource-sizing/README.md) |
 
 ## 2. Prerequisites
 
