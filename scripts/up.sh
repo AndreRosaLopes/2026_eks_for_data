@@ -7,11 +7,12 @@ cd "$(dirname "$0")/.."
 
 # Generate the passwords and keys .env does not have yet (kept between environments)
 for v in POSTGRES_PASSWORD AIRBYTE_PG_PASSWORD QUACK_TOKEN \
-         POLARIS_POSTGRES_PASSWORD POLARIS_PG_PASSWORD POLARIS_ROOT_SECRET \
+         POLARIS_POSTGRES_PASSWORD POLARIS_PG_PASSWORD POLARIS_ROOT_SECRET POLARIS_CLIENT_SECRET \
          AIRFLOW_POSTGRES_PASSWORD AIRFLOW_PG_PASSWORD AIRFLOW_ADMIN_PASSWORD \
          AIRFLOW_API_SECRET_KEY AIRFLOW_JWT_SECRET; do
   grep -q "^$v=." .env || echo "$v=$(openssl rand -hex 16)" >> .env
 done
+grep -q '^POLARIS_CLIENT_ID=.' .env || echo "POLARIS_CLIENT_ID=$(openssl rand -hex 8)" >> .env
 grep -q '^AIRFLOW_FERNET_KEY=.' .env || echo "AIRFLOW_FERNET_KEY=$(openssl rand -base64 32 | tr '+/' '-_')" >> .env
 
 set -a; source .env; set +a
@@ -56,6 +57,15 @@ namespace duckdb
 secret duckdb duckdb-credentials \
   --from-literal=quack-token="$QUACK_TOKEN" \
   --from-literal=postgres-password="$POSTGRES_PASSWORD"
+
+# Polaris engines' principal (D-062) for Spark and DuckDB; the principal is created in
+# HOW_TO_RUN.md §3.3 with these same values, or comes back with the restored catalog Postgres
+namespace spark
+for ns in spark duckdb; do
+  secret "$ns" polaris-credentials \
+    --from-literal=POLARIS_CLIENT_ID="$POLARIS_CLIENT_ID" \
+    --from-literal=POLARIS_CLIENT_SECRET="$POLARIS_CLIENT_SECRET"
+done
 
 namespace polaris
 secret polaris polaris-postgres-credentials \
