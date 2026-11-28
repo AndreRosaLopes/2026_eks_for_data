@@ -27,6 +27,15 @@ No manual check: every check is automated and was run by the agent
 cluster, and `kubectl top nodes` and `kubectl top pods -A` show the CPU and memory of every node and
 platform pod.
 
+### 06.03 — Measure
+
+No manual check: every check is automated and was run by the agent
+([spec, Verification Plan](03-measure/spec.md#verification-plan)). Expected results:
+[1. Measure Resource Usage](HOW_TO_RUN.md#1-measure-resource-usage) prints one row per running
+container in the eight platform namespaces, each with about 40 samples, its p95 CPU, peak memory
+and the two values of the sizing rule; the results are in the
+[spec, Results](03-measure/spec.md#results).
+
 ## End-to-End Verification
 
 Written on the last step.
@@ -38,3 +47,4 @@ teardown is in its spec:
 
 - [06.01 — Roadmap](01-roadmap/spec.md#teardown)
 - [06.02 — metrics-server](02-metrics-server/spec.md#teardown)
+- [06.03 — Measure](03-measure/spec.md#teardown)
