@@ -1,6 +1,6 @@
 # D-018 — Workload Resource Requests
 
-Status: Accepted
+Status: Superseded by D-092
 Date: 2026-10-17
 Phase: specs/01-ingestion-airbyte-s3
 
