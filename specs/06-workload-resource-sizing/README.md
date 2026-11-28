@@ -4,7 +4,8 @@
 
 Every platform workload declares CPU and memory requests, and a memory limit equal to its memory
 request, measured from real usage, so EKS Auto Mode sizes the nodes and a bring-up no longer
-overloads a node. The end-to-end verification proves the phase [Done When](plan.md#done-when).
+overloads a node. Every check of this phase is automated and run by the agent; this page records
+them. The end-to-end verification proves the phase [Done When](plan.md#done-when).
 
 ## Prerequisites and Access
 
@@ -15,9 +16,8 @@ overloads a node. The end-to-end verification proves the phase [Done When](plan.
 
 ### 06.01 — Roadmap
 
-1. Open [README §3](../../README.md#3-phases) and [How to Run, 1. Phases](../../HOW_TO_RUN.md#1-phases).
-   - Expected result: the phase 06 row sits after phase 05 in both, and the Run and Verify links of
-     the How to Run row open this page and the phase [Run](HOW_TO_RUN.md) page.
+No manual check: this step only updates the roadmap in [README §3](../../README.md#3-phases)
+([spec](01-roadmap/spec.md)).
 
 ## End-to-End Verification
 
