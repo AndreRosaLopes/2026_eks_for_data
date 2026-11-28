@@ -55,7 +55,7 @@ be measured again at any time and HPA or VPA remain possible later.
 
 | # | Step | Status |
 |---|---|---|
-| 06.01 | [Roadmap](01-roadmap/spec.md): README §3, the phase 06 row added from this plan | To do |
+| 06.01 | [Roadmap](01-roadmap/spec.md): README §3, the phase 06 row added from this plan | In progress |
 | 06.02 | [metrics-server](02-metrics-server/spec.md): the pinned add-on in `infra/aws/cluster`; `kubectl top` works after `up.sh` | To do |
 | 06.03 | [Measure](03-measure/spec.md): CPU and memory per container in the four scenarios, recorded as p95 and peak | To do |
 | 06.04 | [Requests and limits, end to end](04-requests-and-limits/spec.md): the D-092 values in the charts, manifests and Terraform; a full `down.sh` and `up.sh` cycle with every "Done When" check | To do |
