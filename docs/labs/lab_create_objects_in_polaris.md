@@ -68,6 +68,13 @@ Creating the objects is a step of its own: the load labs then only write data.
 - **How the script reaches the pod:** the scripts in `pipelines/spark` become ConfigMap `spark-jobs`
   (`kustomization.yaml`), which Argo CD updates after a `git push`. The `SparkApplication`, started
   with `kubectl apply`, mounts it at `/opt/spark/jobs`.
+- **Spark Operator:** a controller that Argo CD installed in phase 03 (pods `spark-operator-controller`
+  and `spark-operator-webhook`, namespace `spark-operator`); this lab only checks it is running
+  (Prerequisites, 2). It adds the `SparkApplication` type to Kubernetes and watches every object
+  of that type. You never call it: when `kubectl apply` creates the `SparkApplication`
+  ([5](#5-run-the-job)), it runs `spark-submit`, which creates the driver pod
+  `create-objects-driver`, and it writes the job state (`SUBMITTED`, `RUNNING`, `COMPLETED`,
+  `FAILED`) into the object. Without it, `kubectl apply` fails: the type does not exist.
 - **Driver and executor:** DDL runs on the driver only, so the `SparkApplication` asks for a single
   executor.
 
@@ -315,11 +322,15 @@ Start it; `sed` fills in the catalog without editing the file:
 sed "s/<catalog>/$CATALOG/" pipelines/spark/create-objects.yaml | kubectl apply -f -
 ```
 
+This only creates the `SparkApplication` object. The Spark Operator sees it and creates the driver
+pod; the driver then asks for the executor.
+
 Follow it until `COMPLETED` (Ctrl+C to stop watching):
 
 ```bash
 kubectl -n spark get sparkapplication create-objects -w
 ```
+The states you watched (SUBMITTED → RUNNING → COMPLETED) were written into the SparkApplication by the Spark Operator.
 
 Read the result:
 
