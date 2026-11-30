@@ -14,31 +14,31 @@ Phase: [06 — Workload Resource Sizing](../plan.md)
 | `down.sh` | Unchanged: the NodePool goes with the cluster | [D-096](../../../docs/decisions/096-nodepool-location.md) |
 | EKS add-ons (snapshot controller, metrics-server) | Own root `infra/aws/addons` instead of `infra/aws/cluster`, applied after the NodePool and before Velero, so the first nodes are m6a.large | [D-099](../../../docs/decisions/099-addon-location.md) |
 | Value rule | CPU request = p95 + 20%, no CPU limit; memory request = memory limit = peak + 20%, from the [06.03 results](../03-measure/spec.md#results) | [D-092](../../../docs/decisions/092-resource-sizing-rule.md) |
-| Memory measured at startup | At the next bring-up every memory limit is removed (requests kept); once every application is Healthy, one `memory.peak` read per container; memory request = limit = that peak + 20%, recorded in [Results](#results); containers that cannot be read keep their 06.03 value; CPU values unchanged | [D-100](../../../docs/decisions/100-startup-memory-measurement.md) |
-| Argo CD controller (`controller.resources`, `infra/aws/gitops/argocd.tf`) | 42m CPU; 315Mi memory | D-092 |
-| Argo CD repo server (`repoServer.resources`) | 4m CPU; 153Mi memory | D-092 |
-| Argo CD server (`server.resources`) | 3m CPU; 47Mi memory | D-092 |
-| Argo CD ApplicationSet controller (`applicationSet.resources`) | 3m CPU; 46Mi memory | D-092 |
+| Memory measured at startup | At the next bring-up every memory limit is removed (requests kept); once every application is Healthy, one `memory.peak` read per container; memory request = limit = the higher of the 06.03 value and that peak + 20%, recorded in [Results](#results); containers that cannot be read keep their 06.03 value; CPU values unchanged | [D-100](../../../docs/decisions/100-startup-memory-measurement.md) |
+| Argo CD controller (`controller.resources`, `infra/aws/gitops/argocd.tf`) | 42m CPU; 643Mi memory | D-092 |
+| Argo CD repo server (`repoServer.resources`) | 4m CPU; 162Mi memory | D-092 |
+| Argo CD server (`server.resources`) | 3m CPU; 59Mi memory | D-092 |
+| Argo CD ApplicationSet controller (`applicationSet.resources`) | 3m CPU; 47Mi memory | D-092 |
 | Argo CD notifications controller (`notifications.resources`) | 3m CPU; 32Mi memory | D-092 |
-| Argo CD Redis (`redis.resources`) | 3m CPU; 9Mi memory | D-092 |
+| Argo CD Redis (`redis.resources`) | 3m CPU; 11Mi memory | D-092 |
 | Velero (`resources`, `infra/aws/backup/velero.tf`) | 15m CPU; 81Mi memory | D-092 |
-| Airflow scheduler (`scheduler.resources`, `platform/aws/airflow.yaml`) | 354m CPU; 717Mi memory | D-092 |
-| Airflow dag-processor (`dagProcessor.resources`) | 317m CPU; 608Mi memory | D-092 |
-| Airflow triggerer (`triggerer.resources`) | 257m CPU; 573Mi memory | D-092 |
-| Airflow api-server (`apiServer.resources`) | 5m CPU; 311Mi memory | D-092 |
-| Airflow statsd (`statsd.resources`) | 6m CPU; 11Mi memory | D-092 |
-| Airflow log groomers (`scheduler`/`triggerer`/`dagProcessor` `.logGroomerSidecar.resources`) | 0m CPU; 2Mi, 2Mi and 5Mi memory | [D-097](../../../docs/decisions/097-unmeasured-container-values.md) |
-| Airflow Postgres (`platform/aws/airflow-postgres/airflow-postgres.yaml`) | 30m CPU; 64Mi memory | D-092 |
+| Airflow scheduler (`scheduler.resources`, `platform/aws/airflow.yaml`) | 354m CPU; 734Mi memory | D-092 |
+| Airflow dag-processor (`dagProcessor.resources`) | 317m CPU; 786Mi memory | D-092 |
+| Airflow triggerer (`triggerer.resources`) | 257m CPU; 594Mi memory | D-092 |
+| Airflow api-server (`apiServer.resources`) | 5m CPU; 371Mi memory | D-092 |
+| Airflow statsd (`statsd.resources`) | 6m CPU; 13Mi memory | D-092 |
+| Airflow log groomers (`scheduler`/`triggerer`/`dagProcessor` `.logGroomerSidecar.resources`) | 0m CPU; 5Mi, 4Mi and 5Mi memory | [D-097](../../../docs/decisions/097-unmeasured-container-values.md) |
+| Airflow Postgres (`platform/aws/airflow-postgres/airflow-postgres.yaml`) | 30m CPU; 75Mi memory | D-092 |
 | Polaris (`resources`, `platform/aws/polaris.yaml`) | 4m CPU; 270Mi memory | D-092 |
-| Catalog Postgres (`platform/aws/polaris-postgres/polaris-postgres.yaml`) | 6m CPU; 35Mi memory | D-092 |
-| Source Postgres (`platform/aws/postgres/postgres.yaml`) | 8m CPU; 30Mi memory (replaces 250m/1Gi) | D-092 |
-| DuckDB (`platform/aws/duckdb/duckdb.yaml`) | 2m CPU; 92Mi memory (replaces 500m/2Gi) | D-092 |
-| Spark Operator controller (`controller.resources`, `platform/aws/spark-operator.yaml`) | 3m CPU; 17Mi memory | D-092 |
-| Spark Operator webhook (`webhook.resources`) | 3m CPU; 21Mi memory | D-092 |
-| Airbyte server, worker, workload launcher, workload API server, cron, manifest server, temporal (`platform/aws/airbyte.yaml`) | 9m/776Mi, 4m/578Mi, 8m/425Mi, 10m/450Mi, 6m/606Mi, 4m/147Mi, 21m/120Mi (replace the D-018 estimates) | D-092 |
+| Catalog Postgres (`platform/aws/polaris-postgres/polaris-postgres.yaml`) | 6m CPU; 44Mi memory | D-092 |
+| Source Postgres (`platform/aws/postgres/postgres.yaml`) | 8m CPU; 48Mi memory (replaces 250m/1Gi) | D-092 |
+| DuckDB (`platform/aws/duckdb/duckdb.yaml`) | 2m CPU; 467Mi memory (replaces 500m/2Gi) | D-092 |
+| Spark Operator controller (`controller.resources`, `platform/aws/spark-operator.yaml`) | 3m CPU; 19Mi memory | D-092 |
+| Spark Operator webhook (`webhook.resources`) | 3m CPU; 24Mi memory | D-092 |
+| Airbyte server, worker, workload launcher, workload API server, cron, manifest server, temporal (`platform/aws/airbyte.yaml`) | 9m/779Mi, 4m/578Mi, 8m/425Mi, 10m/468Mi, 6m/610Mi, 4m/157Mi, 21m/120Mi (replace the D-018 estimates) | D-092 |
 | Airbyte database | No values: the Airbyte 2.4.0 chart has no `resources` field for it | — |
 | Job pods (Airflow tasks and jobs, Airbyte syncs) | No values; measured after the next bring-up | [D-097](../../../docs/decisions/097-unmeasured-container-values.md) |
-| Floor for too-small or query-driven values | None, by the user's decision: the log groomers, DuckDB and the source Postgres get the 06.03 values | [D-097](../../../docs/decisions/097-unmeasured-container-values.md) |
+| Floor for too-small or query-driven values | None, by the user's decision: the log groomers, DuckDB and the source Postgres get their measured values (startup peak, D-100) | [D-097](../../../docs/decisions/097-unmeasured-container-values.md) |
 | Value comments | Each file points to the 06.03 results instead of repeating the measurement | — |
 
 ## Files
@@ -81,15 +81,54 @@ startup values.
 | 4 | Automated | Values applied | After `apply` and the Argo CD sync, read each container's resources | Every container in the Design table has its CPU request and memory request = limit | Pending |
 | 5 | Automated | No BestEffort among the sized pods | QoS class of the platform pods | Only the Airbyte database and job pods have no requests | Pending |
 | 6 | Automated | Platform healthy on the current cluster | `kubectl -n argocd get applications`; restarts and `OOMKilled` after 15 minutes | 10 applications Healthy; no `OOMKilled` | Pending |
-| 7 | Automated | Platform on m6a.large after a bring-up | Nodes and their NodePool after `up.sh` | Every node is m6a.large from the `m6a-large` NodePool, from the first node on (D-099) | Pending |
+| 7 | Automated | Platform on m6a.large after a bring-up | Nodes and their NodePool after `up.sh` | Every node is m6a.large from the `m6a-large` NodePool, from the first node on (D-099) | Pass on 2026-11-30: the only two nodes (us-east-1a and us-east-1b) are m6a.large from `m6a-large`, created for the add-on pods; no other node during the bring-up; restore `Completed` |
 | 8 | Automated | Bring-up with no overload | After `down.sh` and `up.sh`: applications, nodes, events | 10 applications Healthy; no node NotReady; no `OOMKilled`; no eviction for node pressure | Pending |
 | 9 | Automated | Work runs | An Airbyte sync and the Spark DAG run | Both complete | Pending |
 | 10 | Automated | Values hold under work | `scripts/measure-usage.sh` during check 9 | No container above its memory request; values above it are corrected (D-093) | Pending |
-| 11 | Automated | Startup memory measured | Memory limits removed; `up.sh`; once every application is Healthy, read `memory.peak` in each container | A peak for every readable container, recorded in Results; new values = peak + 20% (D-100) | Pending |
+| 11 | Automated | Startup memory measured | Memory limits removed; `up.sh`; once every application is Healthy, read `memory.peak` in each container | A peak for every readable container, recorded in Results; new values = peak + 20% (D-100) | Pass on 2026-11-30: 10 applications Healthy; peaks read at 14:38Z for 29 containers (DuckDB through its CLI); see Results |
 
 ## Results
 
-Startup memory peaks (check 11): filled in at the measuring bring-up.
+Startup memory peaks (check 11), read on 2026-11-30 at 14:38Z with no memory limit, after a
+`down.sh` and `up.sh` (continue) with every application Healthy. New value = the higher of the
+06.03 value and the peak + 20%, rounded up to MiB (D-092, D-100). CPU values are unchanged.
+
+| Container | Startup peak | 06.03 value | New memory request = limit |
+|---|---|---|---|
+| Argo CD application-controller | 535.2Mi | 315Mi | 643Mi |
+| Argo CD repo-server | 134.5Mi | 153Mi | 162Mi |
+| Argo CD server | 48.6Mi | 47Mi | 59Mi |
+| Argo CD applicationset-controller | 38.6Mi | 46Mi | 47Mi |
+| Argo CD notifications-controller | 25.9Mi | 32Mi | 32Mi |
+| Argo CD redis | 8.8Mi | 9Mi | 11Mi |
+| Velero | not readable (no `cat`); 58Mi in `kubectl top` | 81Mi | 81Mi |
+| Airflow api-server | 308.8Mi | 311Mi | 371Mi |
+| Airflow scheduler | 611.4Mi | 717Mi | 734Mi |
+| Airflow dag-processor | 654.7Mi | 608Mi | 786Mi |
+| Airflow triggerer | 495.0Mi | 573Mi | 594Mi |
+| Airflow statsd | 10.6Mi | 11Mi | 13Mi |
+| Airflow scheduler log groomer | 3.4Mi | 2Mi | 5Mi |
+| Airflow triggerer log groomer | 3.0Mi | 2Mi | 4Mi |
+| Airflow dag-processor log groomer | 3.5Mi | 5Mi | 5Mi |
+| Airflow Postgres | 62.5Mi | 64Mi | 75Mi |
+| Polaris | 219.1Mi | 270Mi | 270Mi |
+| Catalog Postgres | 36.1Mi | 35Mi | 44Mi |
+| Source Postgres | 40.0Mi | 30Mi | 48Mi |
+| DuckDB | 388.4Mi (read with `read_text` in the DuckDB CLI) | 92Mi | 467Mi |
+| Spark Operator controller | 15.6Mi | 17Mi | 19Mi |
+| Spark Operator webhook | 19.3Mi | 21Mi | 24Mi |
+| Airbyte server | 649.2Mi | 776Mi | 779Mi |
+| Airbyte worker | 439.0Mi | 578Mi | 578Mi |
+| Airbyte workload launcher | 342.5Mi | 425Mi | 425Mi |
+| Airbyte workload API server | 389.7Mi | 450Mi | 468Mi |
+| Airbyte cron | 507.5Mi | 606Mi | 610Mi |
+| Airbyte manifest server | 130.6Mi | 147Mi | 157Mi |
+| Airbyte temporal | 88.2Mi | 120Mi | 120Mi |
+| Airbyte database (no chart field) | 131.7Mi | — | — |
+
+Restarts during this bring-up, none caused by memory (no limit was set): DuckDB 2 (`Unable to
+connect to Postgres`, the source Postgres not up yet), Airbyte server 1 (exit 143) and workload
+launcher 3 (exit 1), both while their dependencies started.
 
 ## Teardown
 

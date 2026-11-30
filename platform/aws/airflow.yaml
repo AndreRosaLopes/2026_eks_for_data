@@ -82,39 +82,48 @@ spec:
               create: true
               annotations:
                 eks.amazonaws.com/role-arn: arn:aws:iam::283429977024:role/eks-for-data-airflow
-        # Requests from measured idle usage; no memory limit while the startup peak is measured (D-100), no CPU limit (D-092;
-        # values in specs/06-workload-resource-sizing/03-measure/spec.md#results). Task pods and
+        # CPU request from idle usage, memory from the startup peak; memory limit = memory request,
+        # no CPU limit (D-092, D-100;
+        # values in specs/06-workload-resource-sizing/04-requests-and-limits/spec.md#results). Task pods and
         # jobs have none until measured (D-097).
         apiServer:
           serviceAccount:
             annotations:
               eks.amazonaws.com/role-arn: arn:aws:iam::283429977024:role/eks-for-data-airflow
           resources:
-            requests: { cpu: 5m, memory: 311Mi }
+            requests: { cpu: 5m, memory: 371Mi }
+            limits: { memory: 371Mi }
         triggerer:
           serviceAccount:
             annotations:
               eks.amazonaws.com/role-arn: arn:aws:iam::283429977024:role/eks-for-data-airflow
           resources:
-            requests: { cpu: 257m, memory: 573Mi }
+            requests: { cpu: 257m, memory: 594Mi }
+            limits: { memory: 594Mi }
           logGroomerSidecar:
             resources:
-              requests: { cpu: "0", memory: 2Mi }
+              requests: { cpu: "0", memory: 4Mi }
+              limits: { memory: 4Mi }
         scheduler:
           resources:
-            requests: { cpu: 354m, memory: 717Mi }
-          logGroomerSidecar:
-            resources:
-              requests: { cpu: "0", memory: 2Mi }
-        dagProcessor:
-          resources:
-            requests: { cpu: 317m, memory: 608Mi }
+            requests: { cpu: 354m, memory: 734Mi }
+            limits: { memory: 734Mi }
           logGroomerSidecar:
             resources:
               requests: { cpu: "0", memory: 5Mi }
+              limits: { memory: 5Mi }
+        dagProcessor:
+          resources:
+            requests: { cpu: 317m, memory: 786Mi }
+            limits: { memory: 786Mi }
+          logGroomerSidecar:
+            resources:
+              requests: { cpu: "0", memory: 5Mi }
+              limits: { memory: 5Mi }
         statsd:
           resources:
-            requests: { cpu: 6m, memory: 11Mi }
+            requests: { cpu: 6m, memory: 13Mi }
+            limits: { memory: 13Mi }
 
         env:
           # AWS connection for the logs, with no keys: credentials come from IRSA

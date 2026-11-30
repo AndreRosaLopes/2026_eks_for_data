@@ -8,17 +8,18 @@ resource "helm_release" "argocd" {
   create_namespace = true
 
   # Dex only provides SSO, unused in this phase (login with the local admin user)
-  # Requests from measured idle usage; no memory limit while the startup peak is measured (D-100), no CPU limit (D-092; values in
-  # specs/06-workload-resource-sizing/03-measure/spec.md#results)
+  # CPU request from idle usage, memory from the startup peak; memory limit = memory request,
+  # no CPU limit (D-092, D-100; values in
+  # specs/06-workload-resource-sizing/04-requests-and-limits/spec.md#results)
   values = [yamlencode({
     dex = { enabled = false }
 
-    controller     = { resources = { requests = { cpu = "42m", memory = "315Mi" } } }
-    repoServer     = { resources = { requests = { cpu = "4m", memory = "153Mi" } } }
-    server         = { resources = { requests = { cpu = "3m", memory = "47Mi" } } }
-    applicationSet = { resources = { requests = { cpu = "3m", memory = "46Mi" } } }
-    notifications  = { resources = { requests = { cpu = "3m", memory = "32Mi" } } }
-    redis          = { resources = { requests = { cpu = "3m", memory = "9Mi" } } }
+    controller     = { resources = { requests = { cpu = "42m", memory = "643Mi" }, limits = { memory = "643Mi" } } }
+    repoServer     = { resources = { requests = { cpu = "4m", memory = "162Mi" }, limits = { memory = "162Mi" } } }
+    server         = { resources = { requests = { cpu = "3m", memory = "59Mi" }, limits = { memory = "59Mi" } } }
+    applicationSet = { resources = { requests = { cpu = "3m", memory = "47Mi" }, limits = { memory = "47Mi" } } }
+    notifications  = { resources = { requests = { cpu = "3m", memory = "32Mi" }, limits = { memory = "32Mi" } } }
+    redis          = { resources = { requests = { cpu = "3m", memory = "11Mi" }, limits = { memory = "11Mi" } } }
   })]
 }
 
