@@ -80,12 +80,14 @@ spec:
           # CPU request from idle usage, memory from the startup peak; memory limit = memory request,
           # no CPU limit (D-092, D-100;
           # values in specs/06-workload-resource-sizing/04-requests-and-limits/spec.md#results)
+          # Temporary: the memory limit above its request is headroom to measure the work peak
+          # (Airbyte sync); request = limit again after (D-092)
           resources:
             requests:
               cpu: 8m
               memory: 48Mi
             limits:
-              memory: 48Mi
+              memory: 512Mi
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql
