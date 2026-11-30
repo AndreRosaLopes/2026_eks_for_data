@@ -11,9 +11,9 @@ be measured again at any time and HPA or VPA remain possible later.
 
 ## Scope
 
-- The metrics-server EKS community add-on, pinned, in `infra/aws/cluster`
-- Measuring CPU and memory per container with the platform idle; startup and work peaks are
-  corrected after the next bring-up
+- The metrics-server EKS community add-on, pinned, in `infra/aws/addons` (D-099)
+- Measuring CPU per container with the platform idle, and memory at the startup peak of a
+  bring-up (D-100); work peaks are corrected after the next bring-up
 - Requests and memory limits for Argo CD, Velero, Airflow (components and log groomers), Polaris,
   the catalog Postgres, the Airflow Postgres, the Spark Operator, Airbyte (components), the source
   Postgres and DuckDB
@@ -57,11 +57,14 @@ Every check is run automatically by Claude:
 - [D-096 — Where the m6a.large NodePool Is Defined](../../docs/decisions/096-nodepool-location.md)
 - [D-097 — Values for Containers Without a Usable Measurement](../../docs/decisions/097-unmeasured-container-values.md)
 - [D-099 — Where the EKS Add-ons Are Created](../../docs/decisions/099-addon-location.md)
+- [D-100 — Measuring Memory at Startup](../../docs/decisions/100-startup-memory-measurement.md)
 
 **Divergences (principle 7):**
 
 - D-018 is superseded by D-092.
 - D-091 is superseded by D-093 on the scenarios (idle only); its sampling method is kept.
+- D-093 is superseded by D-100 for memory (startup peak); its idle CPU values are kept.
+- D-084 and D-090: the add-ons move from `infra/aws/cluster` to `infra/aws/addons` (D-099).
 - README §3 has no phase 06 row; added in 06.01.
 - Node pools moved from "Out of Scope" to "Scope" (D-095); job pods and the Airbyte database
   left the requests scope (D-097, chart limit).

@@ -1,6 +1,6 @@
 # D-093 — Measurement Scenarios
 
-Status: Accepted
+Status: Superseded by D-100 (for memory; the idle CPU values are kept)
 Date: 2026-11-28
 Phase: specs/06-workload-resource-sizing
 

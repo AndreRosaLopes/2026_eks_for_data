@@ -14,6 +14,7 @@ Phase: [06 — Workload Resource Sizing](../plan.md)
 | `down.sh` | Unchanged: the NodePool goes with the cluster | [D-096](../../../docs/decisions/096-nodepool-location.md) |
 | EKS add-ons (snapshot controller, metrics-server) | Own root `infra/aws/addons` instead of `infra/aws/cluster`, applied after the NodePool and before Velero, so the first nodes are m6a.large | [D-099](../../../docs/decisions/099-addon-location.md) |
 | Value rule | CPU request = p95 + 20%, no CPU limit; memory request = memory limit = peak + 20%, from the [06.03 results](../03-measure/spec.md#results) | [D-092](../../../docs/decisions/092-resource-sizing-rule.md) |
+| Memory measured at startup | At the next bring-up every memory limit is removed (requests kept); once every application is Healthy, one `memory.peak` read per container; memory request = limit = that peak + 20%, recorded in [Results](#results); containers that cannot be read keep their 06.03 value; CPU values unchanged | [D-100](../../../docs/decisions/100-startup-memory-measurement.md) |
 | Argo CD controller (`controller.resources`, `infra/aws/gitops/argocd.tf`) | 42m CPU; 315Mi memory | D-092 |
 | Argo CD repo server (`repoServer.resources`) | 4m CPU; 153Mi memory | D-092 |
 | Argo CD server (`server.resources`) | 3m CPU; 47Mi memory | D-092 |
@@ -59,6 +60,7 @@ Phase: [06 — Workload Resource Sizing](../plan.md)
 | `platform/aws/duckdb/duckdb.yaml` | Modify: DuckDB |
 | `platform/aws/spark-operator.yaml` | Modify: Spark Operator controller and webhook |
 | `platform/aws/airbyte.yaml` | Modify: Airbyte components, values replaced |
+| Same files as the values (`argocd.tf`, `velero.tf`, `platform/aws`) | Modify twice: memory limits removed before the measuring bring-up, then the startup values with the limits back (D-100) |
 | `HOW_TO_RUN.md` | Modify: Appendix A.1, the NodePool step and the new `kubectl` position; new step 6 for the add-ons, later steps renumbered (D-099) |
 | `docs/labs/lab_infrastructure_1.01.md` | Modify: skipping step 6 also skips the add-ons (D-099) |
 | `specs/06-workload-resource-sizing/plan.md` | Modify: scope, out of scope and "Done When"; status |
@@ -67,8 +69,9 @@ Phase: [06 — Workload Resource Sizing](../plan.md)
 ## Verification Plan
 
 No manual check: by the user's decision, every check of this phase is automated and run by the
-agent. Checks 1 to 6 run on the current cluster; checks 7 to 10 run at the next `down.sh` and
-`up.sh` (D-093).
+agent. Checks 1 to 3 run on the files. Checks 7 and 11 run at the measuring bring-up, with the
+memory limits removed (D-100). Checks 4 to 6 and 8 to 10 run at the bring-up after it, with the
+startup values.
 
 | # | Type | Check | Command or Action | Expected Result | Result |
 |---|---|---|---|---|---|
@@ -82,6 +85,11 @@ agent. Checks 1 to 6 run on the current cluster; checks 7 to 10 run at the next 
 | 8 | Automated | Bring-up with no overload | After `down.sh` and `up.sh`: applications, nodes, events | 10 applications Healthy; no node NotReady; no `OOMKilled`; no eviction for node pressure | Pending |
 | 9 | Automated | Work runs | An Airbyte sync and the Spark DAG run | Both complete | Pending |
 | 10 | Automated | Values hold under work | `scripts/measure-usage.sh` during check 9 | No container above its memory request; values above it are corrected (D-093) | Pending |
+| 11 | Automated | Startup memory measured | Memory limits removed; `up.sh`; once every application is Healthy, read `memory.peak` in each container | A peak for every readable container, recorded in Results; new values = peak + 20% (D-100) | Pending |
+
+## Results
+
+Startup memory peaks (check 11): filled in at the measuring bring-up.
 
 ## Teardown
 
