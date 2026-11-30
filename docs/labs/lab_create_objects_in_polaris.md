@@ -66,8 +66,14 @@ Creating the objects is a step of its own: the load labs then only write data.
   `s3://eks-for-data-silver-283429977024/prod/silver/customer/`. A new table has only metadata; data
   files appear with the first write.
 - **How the script reaches the pod:** the scripts in `pipelines/spark` become ConfigMap `spark-jobs`
-  (`kustomization.yaml`), which Argo CD updates after a `git push`. The `SparkApplication`, started
+  (`kustomization.yaml`), which Argo CD updates after a `git push`. The `SparkApplication`, built by
+  the helper [`spark_application.py`](../../pipelines/airflow/dags/spark_application.py) and started
   with `kubectl apply`, mounts it at `/opt/spark/jobs`.
+- **The helper:** one Python file defines every Spark job
+  ([D-101](../decisions/101-spark-job-definition.md)): image, Polaris catalog, credentials and
+  volume are written once, and a job is only a script name and its arguments. In an Airflow DAG it
+  returns the task; from Git Bash it prints the `SparkApplication` for `kubectl apply`
+  ([D-102](../decisions/102-manual-spark-runs.md)).
 - **Spark Operator:** a controller that Argo CD installed in phase 03 (pods `spark-operator-controller`
   and `spark-operator-webhook`, namespace `spark-operator`); this lab only checks it is running
   (Prerequisites, 2). It adds the `SparkApplication` type to Kubernetes and watches every object
@@ -75,8 +81,8 @@ Creating the objects is a step of its own: the load labs then only write data.
   ([5](#5-run-the-job)), it runs `spark-submit`, which creates the driver pod
   `create-objects-driver`, and it writes the job state (`SUBMITTED`, `RUNNING`, `COMPLETED`,
   `FAILED`) into the object. Without it, `kubectl apply` fails: the type does not exist.
-- **Driver and executor:** DDL runs on the driver only, so the `SparkApplication` asks for a single
-  executor.
+- **Driver and executor:** DDL runs on the driver only, so the run asks for a single executor
+  (`--executors 1`).
 
 ## Steps
 
@@ -194,62 +200,18 @@ for row in spark.sql("SHOW TABLES IN lake.silver").collect():
 spark.stop()
 ```
 
-### 3. Write the `SparkApplication`
+### 3. See How the Job Is Defined
 
-Create `pipelines/spark/create-objects.yaml`. It is
-[`dedup-orders.yaml`](../../pipelines/spark/dedup-orders.yaml) with another name, script and
-argument, without the bronze settings, and with one executor. `<catalog>` stays as a placeholder,
-filled in at run time ([5](#5-run-the-job)):
+There is no `SparkApplication` file to write: the helper
+[`spark_application.py`](../../pipelines/airflow/dags/spark_application.py) builds it from the
+script name and its arguments ([D-101](../decisions/101-spark-job-definition.md)). Print the one this
+lab runs:
 
-```yaml
-apiVersion: sparkoperator.k8s.io/v1beta2
-kind: SparkApplication
-metadata:
-  name: create-objects
-  namespace: spark
-spec:
-  type: Python
-  mode: cluster
-  sparkVersion: 4.0.5
-  image: ghcr.io/andrerosalopes/spark:4.0.5-iceberg1.12.0
-  imagePullPolicy: Always
-  mainApplicationFile: local:///opt/spark/jobs/create_objects.py
-  arguments:
-    - "<catalog>"
-  restartPolicy:
-    type: Never
-  sparkConf:
-    spark.sql.extensions: org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions
-    spark.sql.catalog.lake: org.apache.iceberg.spark.SparkCatalog
-    spark.sql.catalog.lake.type: rest
-    spark.sql.catalog.lake.uri: http://polaris.polaris.svc.cluster.local:8181/api/catalog
-    spark.sql.catalog.lake.scope: PRINCIPAL_ROLE:ALL
-    spark.sql.catalog.lake.token-refresh-enabled: "true"
-    spark.sql.catalog.lake.client.region: us-east-1
-    spark.sql.catalog.lake.header.X-Iceberg-Access-Delegation: vended-credentials
-    spark.redaction.regex: (?i)secret|password|token|access[.]?key|credential
-  volumes:
-    - name: jobs
-      configMap:
-        name: spark-jobs
-  driver:
-    annotations:
-      karpenter.sh/do-not-disrupt: "true"
-    serviceAccount: spark
-    volumeMounts:
-      - name: jobs
-        mountPath: /opt/spark/jobs
-    envFrom:
-      - secretRef:
-          name: polaris-credentials
-  executor:
-    instances: 1
-    annotations:
-      karpenter.sh/do-not-disrupt: "true"
-    serviceAccount: spark
+```bash
+python pipelines/airflow/dags/spark_application.py create_objects.py prod --executors 1
 ```
 
-| Setting | Why |
+| Setting in the output | Why |
 |---|---|
 | `mainApplicationFile` | The script, from ConfigMap `spark-jobs` mounted at `/opt/spark/jobs` |
 | `arguments` | The Polaris catalog name, read by the script as `sys.argv[1]` |
@@ -288,7 +250,6 @@ Commit and push:
 ```bash
 git add pipelines/spark/create_objects.sql
 git add pipelines/spark/create_objects.py
-git add pipelines/spark/create-objects.yaml
 git add pipelines/spark/kustomization.yaml
 git commit -m "Add job that creates the silver objects in Polaris"
 git push
@@ -316,10 +277,10 @@ Delete the previous run, if any (a finished `SparkApplication` stays in the clus
 kubectl -n spark delete sparkapplication create-objects --ignore-not-found
 ```
 
-Start it; `sed` fills in the catalog without editing the file:
+Start it; the helper prints the `SparkApplication` and `kubectl apply` sends it to the cluster:
 
 ```bash
-sed "s/<catalog>/$CATALOG/" pipelines/spark/create-objects.yaml | kubectl apply -f -
+python pipelines/airflow/dags/spark_application.py create_objects.py $CATALOG --executors 1 | kubectl apply -f -
 ```
 
 This only creates the `SparkApplication` object. The Spark Operator sees it and creates the driver
@@ -337,6 +298,9 @@ Read the result:
 ```bash
 kubectl -n spark logs create-objects-driver | grep -E "^(done|object)"
 ```
+
+The same run from Airflow instead: trigger DAG `spark_run` with `script` `create_objects.py` and
+`args` `prod` ([phase 07 Run, 1](../../specs/07-spark-job-definition/HOW_TO_RUN.md#1-run-a-spark-script-through-airflow)).
 
 ### 6. Run It Again
 

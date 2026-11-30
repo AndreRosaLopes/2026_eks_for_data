@@ -53,7 +53,10 @@ GitHub CLI (`gh`) logged in with the `write:packages` scope; no token is stored 
 Reads the bronze `orders` written by lab02 and prints the row count and the distinct `orderkey`
 count ([`read_bronze_orders.py`](../../pipelines/spark/read_bronze_orders.py)). It needs data in
 `oltp_cursor/oltp/orders/`: run the lab02 sync first if bronze is empty. Takes about 2 minutes.
-A finished job stays in the cluster, so delete it before running it again (D-057).
+A finished job stays in the cluster, so delete it before running it again (D-057). The job is
+defined by the helper `spark_application.py`
+([D-101](../../docs/decisions/101-spark-job-definition.md)); to run it from Airflow instead, see
+[phase 07 Run, 1](../07-spark-job-definition/HOW_TO_RUN.md#1-run-a-spark-script-through-airflow).
 
 1. Delete the previous run, if any:
 
@@ -64,7 +67,7 @@ A finished job stays in the cluster, so delete it before running it again (D-057
 2. Start the job:
 
    ```bash
-   kubectl apply -f pipelines/spark/read-bronze-orders.yaml
+   python pipelines/airflow/dags/spark_application.py read_bronze_orders.py | kubectl apply -f -
    ```
 
 3. Follow its state until `COMPLETED` (Ctrl+C to stop watching):
@@ -89,9 +92,13 @@ point: it replaces the whole table on every run; the lab may change the rule or 
 ([How to Run, 3.3](../../HOW_TO_RUN.md#33-polaris-engine-access)) and data in bronze. Takes
 about 3 minutes.
 
-1. In [`dedup-orders.yaml`](../../pipelines/spark/dedup-orders.yaml), replace `<catalog>`,
-   `<namespace>` and `<table>` under `arguments` with the lab's names (the namespace is created if
-   missing).
+1. Set the lab's names (the namespace is created if missing):
+
+   ```bash
+   CATALOG=<catalog>
+   NAMESPACE=<namespace>
+   TABLE=<table>
+   ```
 
 2. Delete the previous run, if any, and start the job:
 
@@ -100,7 +107,7 @@ about 3 minutes.
    ```
 
    ```bash
-   kubectl apply -f pipelines/spark/dedup-orders.yaml
+   python pipelines/airflow/dags/spark_application.py dedup_orders.py $CATALOG $NAMESPACE $TABLE | kubectl apply -f -
    ```
 
 3. Follow its state until `COMPLETED` (Ctrl+C to stop watching), then read the counts:

@@ -30,9 +30,28 @@ No manual check: every check is automated and was run by the agent
   and its `SparkApplication` lists the arguments, such as `[prod]`
 - `pipelines/spark` holds no `SparkApplication` YAML
 
+### 07.03 — Documents, End to End
+
+No manual check: every check is automated and was run by the agent
+([spec, Verification Plan](03-documents/spec.md#verification-plan)). Expected results: the labs, the
+phase 03 How to Run and the Spark docs run jobs through the helper, and no document names the
+removed YAML files.
+
 ## End-to-End Verification
 
-Written on the last step.
+Proves the phase [Done When](plan.md#done-when). By the user's decision, it runs one job only,
+`create_objects.py`; every check was run by the agent
+([07.03 results](03-documents/spec.md#verification-plan)).
+
+1. List `pipelines/spark`
+   - Expected result: only `create_objects.py`, `create_objects.sql`, `dedup_orders.py`,
+     `read_bronze_orders.py` and `kustomization.yaml`
+2. Run `create_objects.py` with `kubectl apply`, as in step 5 of
+   [the create-objects lab](../../docs/labs/lab_create_objects_in_polaris.md#5-run-the-job)
+   - Expected result: `COMPLETED`, and 9 `done:` lines in the driver log
+3. Run `create_objects.py` through Airflow:
+   [Run, 1](HOW_TO_RUN.md#1-run-a-spark-script-through-airflow), with `args` `prod`
+   - Expected result: the `spark_run` run ends `success`
 
 ## Teardown
 
@@ -41,3 +60,4 @@ teardown is in its spec:
 
 - [07.01 — Roadmap](01-roadmap/spec.md#teardown)
 - [07.02 — Helper and DAGs](02-helper-and-dags/spec.md#teardown)
+- [07.03 — Documents, end to end](03-documents/spec.md#teardown)

@@ -11,7 +11,7 @@ already does exactly this for Spark; DuckDB would follow the same model.
 |---|---|---|
 | Script in Git | `pipelines/spark/dedup_orders.py` | The code |
 | Script → ConfigMap (a Kubernetes object holding files) | `pipelines/spark/kustomization.yaml` ([D-048](docs/decisions/048-spark-job-code-delivery.md)), synced by the Argo CD application `spark-jobs` | Puts the script inside the cluster, always equal to Git |
-| Job template in Git | `pipelines/spark/dedup-orders.yaml`, a `SparkApplication` ([D-073](docs/decisions/073-spark-dag-job-definition.md)) | Defines the image, memory, CPU and arguments of **one run** |
+| Job definition in Git | `pipelines/airflow/dags/spark_application.py`, a helper that builds the `SparkApplication` ([D-101](docs/decisions/101-spark-job-definition.md)) | Defines the image, memory, CPU and arguments of **one run** |
 | Who triggers it | Airflow DAG `pipelines/airflow/dags/spark_dedup_orders.py` with `SparkKubernetesOperator` ([D-074](docs/decisions/074-spark-task-deferrable.md)) | Creates the run on demand (button in the Airflow UI) or on a schedule, waits and records the result |
 
 Argo CD syncs only the ConfigMap, never the run itself

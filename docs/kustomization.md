@@ -35,14 +35,13 @@ sync, Argo CD runs Kustomize and applies the ConfigMap it generates.
  ├ create_objects.sql ────► ├ create_objects.sql ───────► │ kustomization.yaml
  ├ dedup_orders.py    push  ├ dedup_orders.py    (~3 min) │
  ├ read_bronze_...py        ├ read_bronze_...py           ▼
- ├ kustomization.yaml       ├ kustomization.yaml    ConfigMap "spark-jobs"  (namespace spark)
- └ create-objects.yaml      └ create-objects.yaml   ├ create_objects.py
-        │                     (not in files:,       ├ create_objects.sql
-        │                      not in ConfigMap)    ├ dedup_orders.py
-        │                                           └ read_bronze_orders.py
-        │                                                     ▲
-        │ kubectl apply                                       │ configMap.name: spark-jobs
-        ▼                                                     │
+ └ kustomization.yaml       └ kustomization.yaml    ConfigMap "spark-jobs"  (namespace spark)
+                                                    ├ create_objects.py
+ pipelines/airflow/dags/                            ├ create_objects.sql
+ └ spark_application.py  (the helper)               ├ dedup_orders.py
+        │ prints the SparkApplication               └ read_bronze_orders.py
+        │ | kubectl apply                                     ▲
+        ▼                                                     │ configMap.name: spark-jobs
  SparkApplication "create-objects" ─────────────────────► volume "jobs"
  (sent straight from your PC, not via Git)                    │ volumeMounts.name: jobs
                                                               ▼
@@ -58,6 +57,8 @@ The diagram shows two separate paths:
 
 1. **The scripts go through Git:** `git push` → Argo CD runs Kustomize → the `spark-jobs` ConfigMap
    is updated.
-2. **The job definition goes straight from your PC:** `kubectl apply` sends `create-objects.yaml`
-   to the cluster. The Spark Operator reads it and creates the driver pod, which mounts the
-   ConfigMap through the volume `jobs` at `/opt/spark/jobs`.
+2. **The job definition goes straight from your PC:** the helper `spark_application.py` prints the
+   `SparkApplication` ([D-101](decisions/101-spark-job-definition.md)), and `kubectl apply` sends it
+   to the cluster. From Airflow, the same helper creates it
+   ([D-102](decisions/102-manual-spark-runs.md)). The Spark Operator reads it and creates the driver
+   pod, which mounts the ConfigMap through the volume `jobs` at `/opt/spark/jobs`.

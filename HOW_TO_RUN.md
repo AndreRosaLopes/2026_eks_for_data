@@ -19,7 +19,7 @@ results).
 | 04 — Orchestration: Airflow for Airbyte and Spark | In progress (04.01 to 04.03 done) | [Run](specs/04-orchestration-airflow/HOW_TO_RUN.md) | [Verify](specs/04-orchestration-airflow/README.md) |
 | 05 — Lab state: Velero keeps the databases and buckets between environments | Done | [Run](specs/05-lab-state-persistence/HOW_TO_RUN.md) | [Verify](specs/05-lab-state-persistence/README.md) |
 | 06 — Resource sizing: every workload declares requests measured from real usage | In progress (06.01 to 06.03 done) | [Run](specs/06-workload-resource-sizing/HOW_TO_RUN.md) | [Verify](specs/06-workload-resource-sizing/README.md) |
-| 07 — Spark job definition: one Python helper defines every Spark job | In progress (07.01 and 07.02 done) | [Run](specs/07-spark-job-definition/HOW_TO_RUN.md) | [Verify](specs/07-spark-job-definition/README.md) |
+| 07 — Spark job definition: one Python helper defines every Spark job | Done | [Run](specs/07-spark-job-definition/HOW_TO_RUN.md) | [Verify](specs/07-spark-job-definition/README.md) |
 
 ## 2. Prerequisites
 

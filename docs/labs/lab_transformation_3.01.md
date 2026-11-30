@@ -97,8 +97,11 @@ validation.
   overwritten. One run per table, isolated and in parallel, comes with Airflow (lab 4.8).
 - **How the job reaches Spark:** Argo CD builds ConfigMap `spark-jobs` from the files listed in
   `pipelines/spark/kustomization.yaml` ([D-048](../decisions/048-spark-job-code-delivery.md)); the
-  `SparkApplication` mounts it at `/opt/spark/jobs` and is started with `kubectl apply`
-  ([D-057](../decisions/057-spark-job-run-start.md)). A ConfigMap holds flat files, with no
+  `SparkApplication`, built by the helper
+  [`spark_application.py`](../../pipelines/airflow/dags/spark_application.py)
+  ([D-101](../decisions/101-spark-job-definition.md)), mounts it at `/opt/spark/jobs` and is started
+  with `kubectl apply` ([D-057](../decisions/057-spark-job-run-start.md),
+  [D-102](../decisions/102-manual-spark-runs.md)). A ConfigMap holds flat files, with no
   sub-folders, so the job's files sit side by side.
 
 ## Silver Contract
@@ -139,64 +142,16 @@ do each one with its own namespace.
 
 ### 2. The `SparkApplication`
 
-Each lab creates `pipelines/spark/bronze-to-silver-<variant>.yaml` from the content below, with
-`<variant>` replaced by `a`, `b` or `c`. It is
-[`dedup-orders.yaml`](../../pipelines/spark/dedup-orders.yaml) with another name, script and
-arguments. The first argument is the bronze folder of lab 02. `<catalog>`, `<namespace>`, `<since>`
-and `<until>` stay as placeholders: each run fills them in ([3](#3-how-to-run-the-job)).
+There is no `SparkApplication` file to write: the helper
+[`spark_application.py`](../../pipelines/airflow/dags/spark_application.py) builds it from the
+script `bronze_to_silver_<variant>.py` and its five arguments
+([D-101](../decisions/101-spark-job-definition.md)). The first argument is the bronze folder of lab
+02; then the catalog, the namespace, `since` and `until`, which each run sets
+([3](#3-how-to-run-the-job)). The job is named after the script: `bronze-to-silver-<variant>`.
+To see it, with example values:
 
-```yaml
-apiVersion: sparkoperator.k8s.io/v1beta2
-kind: SparkApplication
-metadata:
-  name: bronze-to-silver-<variant>
-  namespace: spark
-spec:
-  type: Python
-  mode: cluster
-  sparkVersion: 4.0.5
-  image: ghcr.io/andrerosalopes/spark:4.0.5-iceberg1.12.0
-  imagePullPolicy: Always
-  mainApplicationFile: local:///opt/spark/jobs/bronze_to_silver_<variant>.py
-  arguments:
-    - "s3a://eks-for-data-bronze-283429977024/oltp_cursor/oltp"
-    - "<catalog>"
-    - "<namespace>"
-    - "<since>"
-    - "<until>"
-  restartPolicy:
-    type: Never
-  sparkConf:
-    spark.hadoop.fs.s3a.aws.credentials.provider: software.amazon.awssdk.auth.credentials.WebIdentityTokenFileCredentialsProvider
-    spark.hadoop.fs.s3a.endpoint.region: us-east-1
-    spark.sql.extensions: org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions
-    spark.sql.catalog.lake: org.apache.iceberg.spark.SparkCatalog
-    spark.sql.catalog.lake.type: rest
-    spark.sql.catalog.lake.uri: http://polaris.polaris.svc.cluster.local:8181/api/catalog
-    spark.sql.catalog.lake.scope: PRINCIPAL_ROLE:ALL
-    spark.sql.catalog.lake.token-refresh-enabled: "true"
-    spark.sql.catalog.lake.client.region: us-east-1
-    spark.sql.catalog.lake.header.X-Iceberg-Access-Delegation: vended-credentials
-    spark.redaction.regex: (?i)secret|password|token|access[.]?key|credential
-  volumes:
-    - name: jobs
-      configMap:
-        name: spark-jobs
-  driver:
-    annotations:
-      karpenter.sh/do-not-disrupt: "true"
-    serviceAccount: spark
-    volumeMounts:
-      - name: jobs
-        mountPath: /opt/spark/jobs
-    envFrom:
-      - secretRef:
-          name: polaris-credentials
-  executor:
-    instances: 2
-    annotations:
-      karpenter.sh/do-not-disrupt: "true"
-    serviceAccount: spark
+```bash
+python pipelines/airflow/dags/spark_application.py bronze_to_silver_a.py s3a://eks-for-data-bronze-283429977024/oltp_cursor/oltp prod lab301a 2026-11-01 2026-11-02
 ```
 
 Only the driver mounts the ConfigMap: the job uses the DataFrame API only, so the executors never
@@ -213,15 +168,15 @@ CATALOG=<catalog>
 NAMESPACE=<namespace>
 ```
 
-Every run below uses these four commands. The `sed` fills in the placeholders without editing the
-file. Set `SINCE` and `UNTIL` before each run, as each day says.
+Every run below uses these four commands. The helper fills in the arguments; `kubectl apply` sends
+the result to the cluster. Set `SINCE` and `UNTIL` before each run, as each day says.
 
 ```bash
 kubectl -n spark delete sparkapplication bronze-to-silver-$VARIANT --ignore-not-found
 ```
 
 ```bash
-sed -e "s/<catalog>/$CATALOG/" -e "s/<namespace>/$NAMESPACE/" -e "s/<since>/$SINCE/" -e "s/<until>/$UNTIL/" pipelines/spark/bronze-to-silver-$VARIANT.yaml | kubectl apply -f -
+python pipelines/airflow/dags/spark_application.py bronze_to_silver_$VARIANT.py s3a://eks-for-data-bronze-283429977024/oltp_cursor/oltp $CATALOG $NAMESPACE $SINCE $UNTIL | kubectl apply -f -
 ```
 
 ```bash

@@ -1,7 +1,9 @@
 # How a Spark Job Gets Its Script: ConfigMap and `kustomization.yaml`
 
-The `SparkApplication` orders the computers. The ConfigMap is how the script and the SQL get onto
-them, and `kustomization.yaml` says which files go into the ConfigMap.
+The `SparkApplication` orders the computers; the helper
+[`spark_application.py`](../pipelines/airflow/dags/spark_application.py) builds it for every job
+([D-101](decisions/101-spark-job-definition.md)). The ConfigMap is how the script and the SQL get
+onto them, and `kustomization.yaml` says which files go into the ConfigMap.
 
 ## 1. The Problem
 
@@ -21,7 +23,7 @@ Something has to carry them into the pod.
 | Piece | Role (kitchen analogy) |
 |---|---|
 | Spark image | The kitchen, with the equipment |
-| `SparkApplication` | The order: how many cooks, which recipe to follow |
+| `SparkApplication` (built by the helper) | The order: how many cooks, which recipe to follow |
 | ConfigMap | The recipe binder delivered to the kitchen |
 | `kustomization.yaml` | The list of recipes that go into the binder |
 

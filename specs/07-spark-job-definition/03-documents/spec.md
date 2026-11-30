@@ -1,6 +1,6 @@
 # 07.03 — Documents, End to End: Specification
 
-Status: Approved
+Status: Implemented
 Phase: [07 — Spark Job Definition](../plan.md)
 
 ## Design
@@ -43,10 +43,18 @@ end-to-end test runs one job only.
 
 | # | Type | Check | Command or Action | Expected Result | Result |
 |---|---|---|---|---|---|
-| 1 | Automated | No `SparkApplication` YAML | List `pipelines/spark` | Only scripts, the SQL file and `kustomization.yaml` | Pending |
-| 2 | Automated | One job through `kubectl apply`, as the lab says | Run step 5 of the create-objects lab as written | `COMPLETED`; 9 `done:` lines | Pending |
-| 3 | Automated | The same job through Airflow | Read the 07.02 run `seq-create-objects` of `spark_run` | `success` | Pending |
-| 4 | Automated | No document refers to the removed YAMLs | `git grep` the three YAML names, excluding D-073 and the step specs of phases 03 and 04 | No match | Pending |
+| 1 | Automated | No `SparkApplication` YAML | List `pipelines/spark` | Only scripts, the SQL file and `kustomization.yaml` | Pass: `create_objects.py`, `create_objects.sql`, `dedup_orders.py`, `kustomization.yaml`, `read_bronze_orders.py` |
+| 2 | Automated | One job through `kubectl apply`, as the lab says | Run step 5 of the create-objects lab as written | `COMPLETED`; 9 `done:` lines | Pass: `COMPLETED`; 9 `done:` lines |
+| 3 | Automated | The same job through Airflow | Read the 07.02 run `seq-create-objects` of `spark_run` | `success` | Pass: `success`, with `args` `["prod"]` and `script` `create_objects.py` |
+| 4 | Automated | No document refers to the removed YAMLs | `git grep` the three YAML names, excluding D-073 and the step specs of phases 03 and 04 | No match | Pass: only [D-101](../../../docs/decisions/101-spark-job-definition.md)'s Context, which records the state it replaced, as D-073 does |
+
+### Notes
+
+- **Labs left to the user:** labs 3.01 A, B and C and 3.02 still have a "Write the
+  `SparkApplication`" step that creates its own YAML (`bronze-to-silver-<variant>.yaml`,
+  `silver-to-gold.yaml`), and 3.02 runs it with `sed`. Those files never existed, so check 4 does not
+  match them, but the steps contradict D-101. By the user's decision, the user updates these labs
+  by hand.
 
 ## Teardown
 
