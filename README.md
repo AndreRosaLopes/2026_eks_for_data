@@ -38,6 +38,7 @@ To bring up the environment and its services, see [HOW_TO_RUN.md](HOW_TO_RUN.md)
 | 04 | **Orchestration:** Airflow triggering Airbyte and Spark | Airflow image; Airflow with its metadata Postgres and task logs in S3; Spark DAG; Airbyte DAG, end to end |
 | 05 | **Lab state:** Velero keeps the databases and buckets between environments | Persistent data root; snapshot controller and Velero; backup on teardown and restore on bring-up; end to end |
 | 06 | **Resource sizing:** every workload declares requests measured from real usage | metrics-server; measure usage; requests and limits, end to end |
+| 07 | **Spark job definition:** one Python helper defines every Spark job, for Airflow and for manual runs | Spark job helper and DAGs; documents, end to end |
 | — | **Next phases** | To be decided |
 
 ## 4. Premises

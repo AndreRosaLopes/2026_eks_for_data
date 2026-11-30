@@ -52,6 +52,6 @@ script by hand, and the same helper prints the `SparkApplication` for `kubectl a
 
 | # | Step | Status |
 |---|---|---|
-| 07.01 | [Roadmap](01-roadmap/spec.md): README §3, the phase 07 row | To do |
+| 07.01 | [Roadmap](01-roadmap/spec.md): README §3, the phase 07 row | Done |
 | 07.02 | [Helper and DAGs](02-helper-and-dags/spec.md): `spark_application.py`, DAG `spark_run`, DAG `spark_dedup_orders` rewritten, the three YAMLs removed; each script runs through Airflow and through `kubectl apply` | To do |
 | 07.03 | [Documents, end to end](03-documents/spec.md): How to Run, labs and docs updated; the "Done When" checks on a full run | To do |
