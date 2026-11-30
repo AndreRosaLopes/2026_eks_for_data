@@ -36,12 +36,12 @@ script by hand, and the same helper prints the `SparkApplication` for `kubectl a
 
 - `pipelines/spark` holds only scripts, the SQL file and `kustomization.yaml`: no `SparkApplication`
   YAML
-- Each of the three scripts ends `COMPLETED` when run through DAG `spark_run`
-- Each of the three scripts ends `COMPLETED` when run with the helper's output piped to
-  `kubectl apply`
-- DAG `spark_dedup_orders` ends `success`, and its task names `dedup_orders.py`
+- `create_objects.py` ends `COMPLETED` when run with the helper's output piped to `kubectl apply`,
+  as the lab says
+- `create_objects.py` ends `success` when run through DAG `spark_run`
 - No document refers to the removed YAML files
-- Every check above is automated and run by Claude
+- Every check above is automated and run by Claude; by the user's decision (07.03), the end-to-end
+  test runs one job only
 
 ## Decisions
 
@@ -54,4 +54,4 @@ script by hand, and the same helper prints the `SparkApplication` for `kubectl a
 |---|---|---|
 | 07.01 | [Roadmap](01-roadmap/spec.md): README §3, the phase 07 row | Done |
 | 07.02 | [Helper and DAGs](02-helper-and-dags/spec.md): `spark_application.py`, DAG `spark_run`, DAG `spark_dedup_orders` rewritten, the three YAMLs removed; each script runs through Airflow and through `kubectl apply` | Done |
-| 07.03 | [Documents, end to end](03-documents/spec.md): How to Run, labs and docs updated; the "Done When" checks on a full run | To do |
+| 07.03 | [Documents, end to end](03-documents/spec.md): How to Run, labs and docs updated; the "Done When" checks on a full run | In progress |
