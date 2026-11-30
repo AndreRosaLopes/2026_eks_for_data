@@ -1,6 +1,6 @@
 # D-073 — How the Spark DAG Gets the Job Definition
 
-Status: Accepted
+Status: Superseded by [D-101](101-spark-job-definition.md)
 Date: 2026-11-09
 Phase: specs/04-orchestration-airflow
 
