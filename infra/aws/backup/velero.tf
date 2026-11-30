@@ -40,11 +40,10 @@ resource "helm_release" "velero" {
     snapshotsEnabled = false
     deployNodeAgent  = false
 
-    # Requests from measured idle usage; memory limit = memory request, no CPU limit (D-092; values
+    # Requests from measured idle usage; no memory limit while the startup peak is measured (D-100), no CPU limit (D-092; values
     # in specs/06-workload-resource-sizing/03-measure/spec.md#results)
     resources = {
       requests = { cpu = "15m", memory = "81Mi" }
-      limits   = { memory = "81Mi" }
     }
 
     # IRSA instead of a credentials Secret (D-008)

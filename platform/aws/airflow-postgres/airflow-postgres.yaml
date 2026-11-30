@@ -72,13 +72,11 @@ spec:
             exec:
               command: ["pg_isready", "-U", "postgres"]
             periodSeconds: 10
-          # Requests from measured idle usage; memory limit = memory request, no CPU limit (D-092;
+          # Requests from measured idle usage; no memory limit while the startup peak is measured (D-100), no CPU limit (D-092;
           # values in specs/06-workload-resource-sizing/03-measure/spec.md#results)
           resources:
             requests:
               cpu: 30m
-              memory: 64Mi
-            limits:
               memory: 64Mi
           volumeMounts:
             - name: data

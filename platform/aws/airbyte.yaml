@@ -33,7 +33,7 @@ spec:
             eks.amazonaws.com/role-arn: arn:aws:iam::283429977024:role/eks-for-data-airbyte
         minio:
           enabled: false
-        # Requests from measured idle usage; memory limit = memory request, no CPU limit (D-092;
+        # Requests from measured idle usage; no memory limit while the startup peak is measured (D-100), no CPU limit (D-092;
         # values in specs/06-workload-resource-sizing/03-measure/spec.md#results)
         # The chart has no resources field for the Airbyte database; sync job pods have none until
         # measured (D-097)
@@ -42,49 +42,35 @@ spec:
             requests:
               cpu: 9m
               memory: 776Mi
-            limits:
-              memory: 776Mi
         worker:
           resources:
             requests:
               cpu: 4m
-              memory: 578Mi
-            limits:
               memory: 578Mi
         workloadLauncher:
           resources:
             requests:
               cpu: 8m
               memory: 425Mi
-            limits:
-              memory: 425Mi
         workloadApiServer:
           resources:
             requests:
               cpu: 10m
-              memory: 450Mi
-            limits:
               memory: 450Mi
         cron:
           resources:
             requests:
               cpu: 6m
               memory: 606Mi
-            limits:
-              memory: 606Mi
         manifestServer:
           resources:
             requests:
               cpu: 4m
               memory: 147Mi
-            limits:
-              memory: 147Mi
         temporal:
           resources:
             requests:
               cpu: 21m
-              memory: 120Mi
-            limits:
               memory: 120Mi
   destination:
     server: https://kubernetes.default.svc

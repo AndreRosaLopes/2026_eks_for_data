@@ -22,16 +22,14 @@ spec:
             name: spark
             annotations:
               eks.amazonaws.com/role-arn: arn:aws:iam::283429977024:role/eks-for-data-spark
-        # Requests from measured idle usage; memory limit = memory request, no CPU limit (D-092;
+        # Requests from measured idle usage; no memory limit while the startup peak is measured (D-100), no CPU limit (D-092;
         # values in specs/06-workload-resource-sizing/03-measure/spec.md#results)
         controller:
           resources:
             requests: { cpu: 3m, memory: 17Mi }
-            limits: { memory: 17Mi }
         webhook:
           resources:
             requests: { cpu: 3m, memory: 21Mi }
-            limits: { memory: 21Mi }
   destination:
     server: https://kubernetes.default.svc
     namespace: spark-operator
