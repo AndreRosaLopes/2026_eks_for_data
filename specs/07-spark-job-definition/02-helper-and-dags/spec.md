@@ -1,6 +1,6 @@
 # 07.02 — Helper and DAGs: Specification
 
-Status: Approved
+Status: Implemented
 Phase: [07 — Spark Job Definition](../plan.md)
 
 ## Design
@@ -45,15 +45,36 @@ branch `main`, because Airflow reads the DAGs from GitHub (D-067).
 
 | # | Type | Check | Command or Action | Expected Result | Result |
 |---|---|---|---|---|---|
-| 1 | Automated | Helper prints a valid `SparkApplication` | Helper output for `create_objects.py prod` to `kubectl apply --dry-run=server` | Accepted by the cluster | Pending |
-| 2 | Automated | Manual run: `read_bronze_orders.py` | Helper output to `kubectl apply`; watch the state | `COMPLETED` | Pending |
-| 3 | Automated | Manual run: `create_objects.py` | Helper output (`prod`, 1 executor) to `kubectl apply` | `COMPLETED`; 9 `done:` lines in the driver log | Pending |
-| 4 | Automated | Manual run: `dedup_orders.py` | Helper output (`prod verify orders`) to `kubectl apply` | `COMPLETED`; equal `rows` and `distinct_orderkey` in the driver log | Pending |
-| 5 | Automated | Airflow imports the helper | `airflow dags list-import-errors` | No error; `spark_run` and `spark_dedup_orders` listed | Pending |
-| 6 | Automated | `spark_run` runs each script | `airflow dags trigger spark_run` once per script, with its `script` and `args` | Three runs `success` | Pending |
-| 7 | Automated | `args` arrives as a list | Read `spec.arguments` of a `SparkApplication` created by `spark_run` | A list of strings, such as `["prod"]` | Pending |
-| 8 | Automated | `spark_dedup_orders` runs | `airflow dags trigger spark_dedup_orders` with `prod verify orders` | Run `success`; its `SparkApplication` names `dedup_orders.py` | Pending |
-| 9 | Automated | No YAML left | List `pipelines/spark` | Only `.py`, `.sql` and `kustomization.yaml` | Pending |
+| 1 | Automated | Helper prints a valid `SparkApplication` | Helper output for `create_objects.py prod` to `kubectl apply --dry-run=server` | Accepted by the cluster | Pass: `sparkapplication.sparkoperator.k8s.io/create-objects created (server dry run)` |
+| 2 | Automated | Manual run: `read_bronze_orders.py` | Helper output to `kubectl apply`; watch the state | `COMPLETED` | Pass: `COMPLETED`; `bronze orders: rows=2733389 distinct_orderkey=1367012` (after the controller fix, see Notes) |
+| 3 | Automated | Manual run: `create_objects.py` | Helper output (`prod`, 1 executor) to `kubectl apply` | `COMPLETED`; 9 `done:` lines in the driver log | Pass: `COMPLETED`; 9 `done:` lines; 8 `object` lines with the contract column counts |
+| 4 | Automated | Manual run: `dedup_orders.py` | Helper output (`prod verify orders`) to `kubectl apply` | `COMPLETED`; equal `rows` and `distinct_orderkey` in the driver log | Pass: `COMPLETED`; `rows=1367012 distinct_orderkey=1367012` (the `NoSuchTableException` logged before it is `createOrReplace` probing a table that did not exist yet) |
+| 5 | Automated | Airflow imports the helper | `airflow dags list-import-errors` | No error; `spark_run` and `spark_dedup_orders` listed | Pass: both listed from bundle version `91187fd`; `list-import-errors` returns no data |
+| 6 | Automated | `spark_run` runs each script | `airflow dags trigger spark_run` once per script, with its `script` and `args` | Three runs `success` | Partial, by the user's decision: `seq-read-bronze` and `seq-create-objects` `success` (about 2 min each); the `dedup_orders.py` run was not awaited (see Notes) |
+| 7 | Automated | `args` arrives as a list | Read `spec.arguments` of a `SparkApplication` created by `spark_run` | A list of strings, such as `["prod"]` | Pass: `spark.arguments` `[prod]` and `[prod verify orders]` in the `SparkApplication` objects `spark_run` created |
+| 8 | Automated | `spark_dedup_orders` runs | `airflow dags trigger spark_dedup_orders` with `prod verify orders` | Run `success`; its `SparkApplication` names `dedup_orders.py` | Not completed, by the user's decision: its `SparkApplication` named `dedup_orders.py` with `[prod verify orders]`, but the run failed with the controller (see Notes) and was not repeated |
+| 9 | Automated | No YAML left | List `pipelines/spark` | Only `.py`, `.sql` and `kustomization.yaml` | Pass: `create_objects.py`, `create_objects.sql`, `dedup_orders.py`, `kustomization.yaml`, `read_bronze_orders.py` |
+
+### Notes
+
+- **Spark Operator controller memory:** the first manual run left the controller `OOMKilled` in a
+  loop: phase 06 had set its memory to 19Mi (idle peak), but every submission starts a
+  `spark-submit` JVM inside it. With the user's approval, its request and limit went to 300Mi, the
+  chart's example (commit `Raise Spark Operator controller memory to 300Mi for spark-submit`).
+- **Memory limits with headroom:** with the user's approval, the memory limits of 12 containers
+  (Spark Operator webhook, Polaris, seven Airbyte components, three Airflow components) were raised
+  above their requests to measure the work peaks; requests unchanged (commit `Raise memory limits
+  for headroom while measuring work peaks`). A temporary deviation from D-092, to be closed in
+  06.04.
+- **Measured during these runs** (`scripts/measure-usage.sh`, 30 minutes): Spark Operator
+  controller peak 158Mi with one submission; Polaris peak 288Mi, above its former 270Mi limit.
+- **Concurrent submissions:** the first Airflow attempt triggered the four runs in the same second
+  (the agent's choice, not the spec's); four `spark-submit` JVMs exceeded the controller's 300Mi
+  and it was `OOMKilled` again. The four runs failed, their `SparkApplication` objects were deleted,
+  and the runs were repeated one at a time. The controller's final memory, or limiting concurrent
+  submissions (`controller.workers`, default 10), is left to 06.04.
+- **Stopped early:** after the first `spark_run` succeeded, the user judged the concept proven and
+  stopped the remaining runs; checks 6 and 8 are recorded as partial.
 
 ## Teardown
 
