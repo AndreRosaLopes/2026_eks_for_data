@@ -37,6 +37,8 @@ aws eks update-kubeconfig --name eks-for-data --region us-east-1
 # m6a.large NodePool, before any workload pod, so Velero, Argo CD and the services start on it
 # (D-095, D-096)
 kubectl apply -f infra/aws/cluster/nodepool.yaml
+# EBS StorageClass, which the restore reads (D-098)
+kubectl apply -f infra/aws/cluster/storageclass.yaml
 
 # Velero, before Argo CD starts the services (D-078)
 terraform -chdir=infra/aws/backup init

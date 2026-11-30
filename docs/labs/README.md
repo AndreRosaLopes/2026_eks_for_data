@@ -10,7 +10,7 @@ Spark Operator, Iceberg with the Polaris REST catalog, and Airflow.
 
 | # | Lab | What the student does and learns |
 |---|---|---|
-| 1.01 | [Services without Argo CD](lab_infrastructure_1.01.md) | Install the StorageClass with `kubectl` and Airbyte with `helm`, reading the chart values from the Argo CD Application. See why Helm hooks matter and what is lost without GitOps. |
+| 1.01 | [Services without Argo CD](lab_infrastructure_1.01.md) | Install Airbyte with `helm`, reading the chart values from the Argo CD Application. See why Helm hooks matter and what is lost without GitOps. |
 | 1.02 | Platform tour | Read the architecture, then map AWS (VPC, EKS, S3, RDS) to Kubernetes objects. Look at what Terraform created and what Argo CD created. |
 | 1.03 | `kubectl` basics | Contexts, namespaces, `get`/`describe`/`logs`/`exec`, `-o yaml`, labels and selectors. |
 | 1.04 | Workload objects | Pod, Deployment, ReplicaSet, StatefulSet, Job, CronJob. Delete a pod and watch it come back (self-healing). |

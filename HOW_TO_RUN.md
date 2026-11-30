@@ -419,10 +419,11 @@ The steps of [3.1](#31-bring-up). What the infrastructure creates and why:
    terraform -chdir=infra/aws/cluster apply tfplan
    ```
 
-5. **Point `kubectl` to the cluster and add the m6a.large NodePool,** before any workload pod, so
-   Velero, Argo CD and the services start on m6a.large nodes
+5. **Point `kubectl` to the cluster and add the m6a.large NodePool and the EBS StorageClass,**
+   before any workload pod, so Velero, Argo CD and the services start on m6a.large nodes
    ([D-095](docs/decisions/095-node-instance-type.md),
-   [D-096](docs/decisions/096-nodepool-location.md)):
+   [D-096](docs/decisions/096-nodepool-location.md)) and the restore finds the StorageClass
+   ([D-098](docs/decisions/098-storageclass-location.md)):
 
    ```bash
    aws eks update-kubeconfig --name eks-for-data --region us-east-1
@@ -430,6 +431,10 @@ The steps of [3.1](#31-bring-up). What the infrastructure creates and why:
 
    ```bash
    kubectl apply -f infra/aws/cluster/nodepool.yaml
+   ```
+
+   ```bash
+   kubectl apply -f infra/aws/cluster/storageclass.yaml
    ```
 
 6. **Velero,** before Argo CD starts any database
@@ -588,7 +593,6 @@ aws eks update-kubeconfig --name eks-for-data --region us-east-1
 kubectl delete pod --all                     # no test pods keeping nodes alive
 kubectl delete application platform -n argocd   # waits for the cascade; database volumes stay
 kubectl -n airbyte delete statefulset airbyte-db --cascade=foreground --ignore-not-found
-kubectl apply -f platform/aws/storageclass.yaml   # the cascade deleted it; Velero needs it
 velero backup create lab-$(date -u +%Y%m%d%H%M%S) --include-namespaces postgres,polaris,airflow,airbyte --include-resources persistentvolumeclaims --wait
 velero backup get                            # the new backup Completed; delete any older one:
 velero backup delete <older-backup> --confirm

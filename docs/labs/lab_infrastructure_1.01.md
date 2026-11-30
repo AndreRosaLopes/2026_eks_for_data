@@ -11,7 +11,7 @@ Install the platform's services by hand, with `kubectl` for plain manifests and 
 instead of Argo CD ([How to Run, 3.1 Bring Up](../../HOW_TO_RUN.md#31-bring-up) step 9). The
 manifests in `platform/aws` stay the source of the configuration: plain manifests go through
 `kubectl`, and the chart values are read from the Argo CD Application, so nothing is duplicated.
-The lab installs the StorageClass and Airbyte.
+The lab installs Airbyte.
 
 ## Prerequisites
 
@@ -34,13 +34,7 @@ The lab installs the StorageClass and Airbyte.
 
 ## Steps
 
-1. **StorageClass** (plain manifest):
-
-   ```bash
-   kubectl apply -f platform/aws/storageclass.yaml
-   ```
-
-2. **Airbyte** (Helm chart): extract the chart version and values from the Application, then
+1. **Airbyte** (Helm chart): extract the chart version and values from the Application, then
    install with `helm`:
 
    ```bash
@@ -64,7 +58,7 @@ The lab installs the StorageClass and Airbyte.
    rm airbyte-values.yaml
    ```
 
-3. **Other services** follow the same pattern: `kubectl apply -f` for plain manifests and
+2. **Other services** follow the same pattern: `kubectl apply -f` for plain manifests and
    `helm install` for charts, each with its own infrastructure (buckets, IRSA role) in Terraform.
 
 ## Validation
@@ -99,7 +93,6 @@ Remove what you installed by hand, then destroy only the `cluster` root:
 ```bash
 helm uninstall airbyte --namespace airbyte
 kubectl delete namespace airbyte   # PVC → EBS volume deleted
-kubectl delete -f platform/aws/storageclass.yaml
 terraform -chdir=infra/aws/cluster destroy
 ```
 

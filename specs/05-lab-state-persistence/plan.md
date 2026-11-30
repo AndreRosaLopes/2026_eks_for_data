@@ -64,6 +64,7 @@ Every check is run automatically by Claude:
 - [D-087 — How the Scripts Drive Velero](../../docs/decisions/087-velero-driver.md)
 - [D-088 — How the Purge Deletes the Backups](../../docs/decisions/088-purge-backup-deletion.md)
 - [D-089 — How the End-to-End Checks Are Run](../../docs/decisions/089-end-to-end-check-method.md)
+- [D-098 — Where the StorageClass Is Created](../../docs/decisions/098-storageclass-location.md)
 
 **Divergences (principle 7):**
 

@@ -205,7 +205,7 @@ What it does, in order, with no `yes` prompt (each step by hand:
 | # | Step |
 |---|---|
 | 1 | AWS account check; `kubectl` pointed to the cluster |
-| 2 | Stop the services: delete every pod in `default`, the `platform` application (Argo CD deletes the others; database volumes stay) and the `airbyte-db` StatefulSet; re-apply the StorageClass, which Velero needs |
+| 2 | Stop the services: delete every pod in `default`, the `platform` application (Argo CD deletes the others; database volumes stay) and the `airbyte-db` StatefulSet |
 | 3 | Back up the five volumes of the database namespaces (the four databases and the Airflow triggerer logs) with Velero; if the backup does not end `Completed`, it stops there and nothing is deleted |
 | 4 | Delete every older backup, with its EBS snapshots |
 | 5 | Delete the database namespaces: `postgres`, `polaris`, `airflow`, `airbyte` (their PVCs and EBS volumes go) |
@@ -616,7 +616,6 @@ aws eks update-kubeconfig --name eks-for-data --region us-east-1
 kubectl delete pod --all                     # no test pods keeping nodes alive
 kubectl delete application platform -n argocd   # waits for the cascade; database volumes stay
 kubectl -n airbyte delete statefulset airbyte-db --cascade=foreground --ignore-not-found
-kubectl apply -f platform/aws/storageclass.yaml   # the cascade deleted it; Velero needs it
 velero backup create lab-$(date -u +%Y%m%d%H%M%S) --include-namespaces postgres,polaris,airflow,airbyte --include-resources persistentvolumeclaims --wait
 velero backup get                            # the new backup Completed; delete any older one:
 velero backup delete <older-backup> --confirm

@@ -1,4 +1,5 @@
-# EBS StorageClass for EKS Auto Mode, which creates none (D-006).
+# EBS StorageClass for EKS Auto Mode, which creates none (D-006). Applied by up.sh right after the
+# cluster, before the Velero restore and the backup need it (D-098); not managed by Argo CD.
 # Default class, because the Airbyte Postgres PVC sets no storageClassName.
 apiVersion: storage.k8s.io/v1
 kind: StorageClass
