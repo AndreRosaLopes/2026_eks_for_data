@@ -29,9 +29,11 @@ spec:
         # CPU request from idle usage, memory from the startup peak; memory limit = memory request,
         # no CPU limit (D-092, D-100;
         # values in specs/06-workload-resource-sizing/04-requests-and-limits/spec.md#results)
+        # Temporary: where a memory limit is above its request, the difference is headroom to
+        # measure the work peaks (Spark runs, Airbyte sync); request = limit again after (D-092)
         resources:
           requests: { cpu: 4m, memory: 270Mi }
-          limits: { memory: 270Mi }
+          limits: { memory: 512Mi }
   destination:
     server: https://kubernetes.default.svc
     namespace: polaris

@@ -86,20 +86,22 @@ spec:
         # no CPU limit (D-092, D-100;
         # values in specs/06-workload-resource-sizing/04-requests-and-limits/spec.md#results). Task pods and
         # jobs have none until measured (D-097).
+        # Temporary: where a memory limit is above its request, the difference is headroom to
+        # measure the work peaks (Spark runs, Airbyte sync); request = limit again after (D-092)
         apiServer:
           serviceAccount:
             annotations:
               eks.amazonaws.com/role-arn: arn:aws:iam::283429977024:role/eks-for-data-airflow
           resources:
             requests: { cpu: 5m, memory: 371Mi }
-            limits: { memory: 371Mi }
+            limits: { memory: 512Mi }
         triggerer:
           serviceAccount:
             annotations:
               eks.amazonaws.com/role-arn: arn:aws:iam::283429977024:role/eks-for-data-airflow
           resources:
             requests: { cpu: 257m, memory: 594Mi }
-            limits: { memory: 594Mi }
+            limits: { memory: 1024Mi }
           logGroomerSidecar:
             resources:
               requests: { cpu: "0", memory: 4Mi }
@@ -107,7 +109,7 @@ spec:
         scheduler:
           resources:
             requests: { cpu: 354m, memory: 734Mi }
-            limits: { memory: 734Mi }
+            limits: { memory: 1024Mi }
           logGroomerSidecar:
             resources:
               requests: { cpu: "0", memory: 5Mi }

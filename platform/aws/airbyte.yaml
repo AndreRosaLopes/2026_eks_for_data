@@ -36,6 +36,8 @@ spec:
         # CPU request from idle usage, memory from the startup peak; memory limit = memory request,
         # no CPU limit (D-092, D-100;
         # values in specs/06-workload-resource-sizing/04-requests-and-limits/spec.md#results)
+        # Temporary: where a memory limit is above its request, the difference is headroom to
+        # measure the work peaks (Spark runs, Airbyte sync); request = limit again after (D-092)
         # The chart has no resources field for the Airbyte database; sync job pods have none until
         # measured (D-097)
         server:
@@ -44,49 +46,49 @@ spec:
               cpu: 9m
               memory: 779Mi
             limits:
-              memory: 779Mi
+              memory: 1024Mi
         worker:
           resources:
             requests:
               cpu: 4m
               memory: 578Mi
             limits:
-              memory: 578Mi
+              memory: 1024Mi
         workloadLauncher:
           resources:
             requests:
               cpu: 8m
               memory: 425Mi
             limits:
-              memory: 425Mi
+              memory: 768Mi
         workloadApiServer:
           resources:
             requests:
               cpu: 10m
               memory: 468Mi
             limits:
-              memory: 468Mi
+              memory: 768Mi
         cron:
           resources:
             requests:
               cpu: 6m
               memory: 610Mi
             limits:
-              memory: 610Mi
+              memory: 1024Mi
         manifestServer:
           resources:
             requests:
               cpu: 4m
               memory: 157Mi
             limits:
-              memory: 157Mi
+              memory: 256Mi
         temporal:
           resources:
             requests:
               cpu: 21m
               memory: 120Mi
             limits:
-              memory: 120Mi
+              memory: 256Mi
   destination:
     server: https://kubernetes.default.svc
     namespace: airbyte
