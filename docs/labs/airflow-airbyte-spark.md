@@ -25,8 +25,39 @@ runs both, and the second starts only if the first succeeds.
 
    Expected: all four `Synced` and `Healthy`.
 
-4. The Airflow UI open: [How to Run, 4.8 Airflow](../../HOW_TO_RUN.md#48-airflow).
-5. Git Bash in the repository root, with push access to `main`.
+4. Git Bash in the repository root, with push access to `main`.
+
+## Open the UIs
+
+Each port-forward keeps its terminal busy: run each one in its own Git Bash terminal and keep it
+open for the whole lab (Ctrl+C closes it).
+
+**Airflow UI:**
+
+```bash
+kubectl -n airflow port-forward svc/airflow-api-server 8080:8080
+```
+
+Open `http://localhost:8080` and sign in as `admin`, with the password `AIRFLOW_ADMIN_PASSWORD` from
+`.env`, or read it from the cluster:
+
+```bash
+kubectl -n airflow get secret airflow-admin -o jsonpath='{.data.password}' | base64 -d; echo
+```
+
+**Airbyte UI:**
+
+```bash
+kubectl -n airbyte port-forward svc/airbyte-airbyte-server-svc 8001:8001
+```
+
+Open `http://localhost:8001`, enter your email, and sign in with the password this command prints:
+
+```bash
+kubectl -n airbyte get secret airbyte-auth-secrets -o jsonpath='{.data.instance-admin-password}' | base64 -d; echo
+```
+
+The same access for every service: [How to Run, 4. Access](../../HOW_TO_RUN.md#4-access).
 
 ## Concepts
 
@@ -59,32 +90,44 @@ runs both, and the second starts only if the first succeeds.
 
 ### 1. Give Airflow the Airbyte Credentials
 
-Read the instance admin's client ID and secret from Airbyte's Secret, then create the Airflow
-connection `airbyte` with them. The secret goes from one Secret to Airflow's encrypted store
-without being written to a file:
+Read the instance admin's client ID and secret from Airbyte's Secret:
 
 ```bash
-AIRBYTE_CLIENT_ID=$(kubectl -n airbyte get secret airbyte-auth-secrets -o jsonpath='{.data.instance-admin-client-id}' | base64 -d)
-AIRBYTE_CLIENT_SECRET=$(kubectl -n airbyte get secret airbyte-auth-secrets -o jsonpath='{.data.instance-admin-client-secret}' | base64 -d)
+kubectl -n airbyte get secret airbyte-auth-secrets -o jsonpath='{.data.instance-admin-client-id}' | base64 -d; echo
 ```
 
 ```bash
-kubectl -n airflow exec deploy/airflow-scheduler -c scheduler -- airflow connections add airbyte --conn-type airbyte --conn-host http://airbyte-airbyte-server-svc.airbyte:8001/api/public/v1 --conn-login "$AIRBYTE_CLIENT_ID" --conn-password "$AIRBYTE_CLIENT_SECRET"
+kubectl -n airbyte get secret airbyte-auth-secrets -o jsonpath='{.data.instance-admin-client-secret}' | base64 -d; echo
 ```
 
-Expected: `Successfully added conn_id=airbyte`. The **Token URL** field stays empty: the provider's
-default reaches `/api/public/v1/applications/token` on this host.
+Create the connection in the Airflow UI:
 
-| Field | Value | Why |
-|---|---|---|
-| Connection ID | `airbyte` | The name the DAG uses |
-| Host | `http://airbyte-airbyte-server-svc.airbyte:8001/api/public/v1` | Airbyte's public API, through its Service inside the cluster |
-| Login | The client ID | Identifies the application |
-| Password | The client secret | Proves it; stored encrypted |
+1. Go to **Admin** → **Connections** and click **Add Connection**.
+2. Fill in the fields below; leave every other field empty.
+
+   | Field | Value | Why |
+   |---|---|---|
+   | Connection ID | `airbyte` | The name the DAG uses |
+   | Connection Type | `Airbyte` | Shows the Airbyte provider's fields |
+   | Server URL | `http://airbyte-airbyte-server-svc.airbyte:8001/api/public/v1` | Airbyte's public API, through its Service inside the cluster |
+   | Client ID (optional) | The first output above | Identifies the application |
+   | Client Secret (optional) | The second output above | Proves it; stored encrypted |
+   | Token URL | Empty | The provider's default reaches `/api/public/v1/applications/token` on this host |
+
+3. Click **Save**. Expected: `airbyte` appears in the **Connections** list, with type `airbyte`.
+
+The secret goes into Airflow's encrypted store, never into a file or Git.
+
+**Testing the connection:** the **Test** button is disabled, because Airflow ships with connection
+testing turned off (setting `[core] test_connection`, default `Disabled`). Even when enabled, the
+Airbyte test only calls Airbyte's health check, which does not check the client ID and secret. The
+real test is the first run in [5](#5-follow-the-run): if a value is wrong, `airbyte_sync` fails at
+once with an authentication error in its log; fix the connection (**Edit** in the list) and run the
+DAG again.
 
 ### 2. Find the Airbyte Connection ID
 
-In the [Airbyte UI](../../HOW_TO_RUN.md#44-airbyte), open the connection
+In the [Airbyte UI](#open-the-uis), open the connection
 `Postgres oltp (cursor) → S3 bronze oltp_cursor`. Its ID is the last part of the page address,
 after `/connections/`, such as `3e5b2863-3a28-4cfe-9098-39e7959032d3`. Keep it for
 [4](#4-run-the-dag).
@@ -150,19 +193,18 @@ minutes, `airbyte_spark` appears in the Airflow UI under **Dags**, paused.
 
 ### 4. Run the DAG
 
-In the Airflow UI, open `airbyte_spark`, switch it on (the pause toggle), and click **Trigger**.
-Fill in `airbyte_connection_id` with the ID of [2](#2-find-the-airbyte-connection-id), keep
-`catalog` as `prod`, and trigger it.
+In the Airflow UI, open `airbyte_spark` and click **Trigger**. Fill in the form as below, then
+click **Trigger** at the bottom of the form.
 
-The same from Git Bash, with your connection ID:
-
-```bash
-kubectl -n airflow exec deploy/airflow-scheduler -c scheduler -- airflow dags unpause airbyte_spark
-```
-
-```bash
-kubectl -n airflow exec deploy/airflow-scheduler -c scheduler -- airflow dags trigger airbyte_spark --conf '{"airbyte_connection_id": "<connection-id>", "catalog": "prod"}'
-```
+| Field | What it is | Fill in |
+|---|---|---|
+| **Single Run** / **Backfill** | Single Run creates one run; Backfill creates one run per date of a past range, for scheduled DAGs | **Single Run** |
+| **Logical Date** | The date the run stands for; scheduled DAGs use it to pick the period of data to process | Keep as it is: this DAG does not use it |
+| **Dag is paused** (shown only while the DAG is paused) | **Unpause:** the DAG is switched on and the run starts now. **Drain:** the run goes ahead, then the DAG pauses again. **Keep paused:** the run waits until the DAG is switched on | **Unpause**: the DAG has no schedule, so being on never starts a run by itself |
+| **airbyte_connection_id** | This DAG's parameter: the Airbyte connection to sync | The ID of [2](#2-find-the-airbyte-connection-id) |
+| **catalog** | This DAG's parameter: the Polaris catalog where `create_objects.py` creates the objects | `prod` (the default) |
+| **Run ID** | The run's name in Airflow; generated if left empty | Empty |
+| **Dag Run Note** | Free text saved with the run | Empty, or a note such as `lab test` |
 
 ### 5. Follow the Run
 
@@ -197,8 +239,5 @@ name), then its executor, both ending `Completed`. Ctrl+C to stop watching.
 ## Cleanup
 
 Keep the DAG and the connection: later labs reuse them. To remove them, delete
-`pipelines/airflow/dags/airbyte_spark.py` and push, then:
-
-```bash
-kubectl -n airflow exec deploy/airflow-scheduler -c scheduler -- airflow connections delete airbyte
-```
+`pipelines/airflow/dags/airbyte_spark.py` and push, then delete the connection `airbyte` in the
+Airflow UI under **Admin** → **Connections**.
