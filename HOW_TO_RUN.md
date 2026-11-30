@@ -437,7 +437,19 @@ The steps of [3.1](#31-bring-up). What the infrastructure creates and why:
    kubectl apply -f infra/aws/cluster/storageclass.yaml
    ```
 
-6. **Velero,** before Argo CD starts any database
+6. **EKS add-ons** (snapshot controller and metrics-server), after the NodePool, so their pods start
+   on m6a.large nodes, and before Velero, which needs the snapshot controller
+   ([D-099](docs/decisions/099-addon-location.md)):
+
+   ```bash
+   terraform -chdir=infra/aws/addons init
+   ```
+
+   ```bash
+   terraform -chdir=infra/aws/addons apply
+   ```
+
+7. **Velero,** before Argo CD starts any database
    ([D-078](docs/decisions/078-velero-installation-and-restore-order.md)):
 
    ```bash
@@ -448,7 +460,7 @@ The steps of [3.1](#31-bring-up). What the infrastructure creates and why:
    terraform -chdir=infra/aws/backup apply
    ```
 
-7. **Namespaces and Secrets.** Source Postgres, with the `airbyte` user password, which Postgres
+8. **Namespaces and Secrets.** Source Postgres, with the `airbyte` user password, which Postgres
    uses on its first start ([D-036](docs/decisions/036-airbyte-database-user.md)):
 
    ```bash
@@ -535,7 +547,7 @@ The steps of [3.1](#31-bring-up). What the infrastructure creates and why:
    kubectl -n airflow create secret generic airflow-admin --from-literal=password="$AIRFLOW_ADMIN_PASSWORD"
    ```
 
-8. **Restore the databases** (continue only;
+9. **Restore the databases** (continue only;
    [05.04 design](specs/05-lab-state-persistence/04-backup-restore/spec.md#design)). Velero lists
    the backups about a minute after it starts. If `velero backup get` lists none, skip this step; otherwise restore the one listed,
    replacing `<backup>`:
@@ -550,7 +562,7 @@ The steps of [3.1](#31-bring-up). What the infrastructure creates and why:
 
    The restore must end `Completed`.
 
-9. **Argo CD** ([01.04 design](specs/01-ingestion-airbyte-s3/04-argo-cd/spec.md#design)); it then
+10. **Argo CD** ([01.04 design](specs/01-ingestion-airbyte-s3/04-argo-cd/spec.md#design)); it then
    deploys every manifest in `platform/aws` from `main`
    ([01.05 design](specs/01-ingestion-airbyte-s3/05-airbyte/spec.md#design)):
 
@@ -566,7 +578,7 @@ The steps of [3.1](#31-bring-up). What the infrastructure creates and why:
    terraform -chdir=infra/aws/gitops apply tfplan
    ```
 
-10. **Polaris realm bootstrap:** creates Polaris's tables in the catalog Postgres and the root
+11. **Polaris realm bootstrap:** creates Polaris's tables in the catalog Postgres and the root
     credentials of realm `POLARIS` with the Polaris admin tool
     ([D-059](docs/decisions/059-polaris-realm-bootstrap.md)). Run it after Argo CD shows
     `polaris-postgres` and `polaris` **Synced** and **Healthy**. It is safe to run again: a
@@ -599,6 +611,7 @@ velero backup delete <older-backup> --confirm
 kubectl delete namespace postgres polaris airflow airbyte   # PVCs → EBS volumes deleted
 terraform -chdir=infra/aws/gitops destroy    # Argo CD; asks for "yes"
 terraform -chdir=infra/aws/backup destroy    # Velero; asks for "yes"
+terraform -chdir=infra/aws/addons destroy    # EKS add-ons; asks for "yes"
 terraform -chdir=infra/aws/cluster destroy   # shows the plan and asks for "yes"
 ```
 

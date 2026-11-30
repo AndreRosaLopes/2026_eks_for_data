@@ -34,14 +34,5 @@ module "eks" {
   create_kms_key    = false
   encryption_config = null
 
-  # Snapshot controller for CSI volume snapshots, not included in Auto Mode (D-076, D-084);
-  # metrics-server for the Metrics API (kubectl top, HPA, VPA), not included either (D-090)
-  addons = {
-    snapshot-controller = {
-      addon_version = "v8.7.0-eksbuild.4"
-    }
-    metrics-server = {
-      addon_version = "v0.9.1-eksbuild.2"
-    }
-  }
+  # No add-ons here: they are created in infra/aws/addons, after the m6a.large NodePool (D-099)
 }

@@ -40,6 +40,11 @@ kubectl apply -f infra/aws/cluster/nodepool.yaml
 # EBS StorageClass, which the restore reads (D-098)
 kubectl apply -f infra/aws/cluster/storageclass.yaml
 
+# EKS add-ons, after the NodePool so they start on m6a.large, and before Velero, which needs the
+# snapshot controller (D-099)
+terraform -chdir=infra/aws/addons init
+terraform -chdir=infra/aws/addons apply -auto-approve
+
 # Velero, before Argo CD starts the services (D-078)
 terraform -chdir=infra/aws/backup init
 terraform -chdir=infra/aws/backup apply -auto-approve
@@ -118,7 +123,7 @@ terraform -chdir=infra/aws/gitops init
 terraform -chdir=infra/aws/gitops apply -auto-approve
 
 # 5. Polaris realm bootstrap (D-059), once Argo CD has Polaris and its Postgres Healthy;
-#    safe to run again (HOW_TO_RUN.md Appendix A.1, step 10)
+#    safe to run again (HOW_TO_RUN.md Appendix A.1, step 11)
 wait_healthy() {
   local app=$1 i
   for i in $(seq 1 120); do   # up to 20 minutes

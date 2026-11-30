@@ -12,6 +12,7 @@ Phase: [06 — Workload Resource Sizing](../plan.md)
 | NodePool `m6a-large` | File `infra/aws/cluster/nodepool.yaml` | [D-096](../../../docs/decisions/096-nodepool-location.md) |
 | `up.sh` | `kubectl` points to the cluster right after `infra/aws/cluster`, then applies the NodePool, before Velero and Argo CD | [D-096](../../../docs/decisions/096-nodepool-location.md) |
 | `down.sh` | Unchanged: the NodePool goes with the cluster | [D-096](../../../docs/decisions/096-nodepool-location.md) |
+| EKS add-ons (snapshot controller, metrics-server) | Own root `infra/aws/addons` instead of `infra/aws/cluster`, applied after the NodePool and before Velero, so the first nodes are m6a.large | [D-099](../../../docs/decisions/099-addon-location.md) |
 | Value rule | CPU request = p95 + 20%, no CPU limit; memory request = memory limit = peak + 20%, from the [06.03 results](../03-measure/spec.md#results) | [D-092](../../../docs/decisions/092-resource-sizing-rule.md) |
 | Argo CD controller (`controller.resources`, `infra/aws/gitops/argocd.tf`) | 42m CPU; 315Mi memory | D-092 |
 | Argo CD repo server (`repoServer.resources`) | 4m CPU; 153Mi memory | D-092 |
@@ -44,7 +45,10 @@ Phase: [06 — Workload Resource Sizing](../plan.md)
 | File | Change |
 |---|---|
 | `infra/aws/cluster/nodepool.yaml` | Create: the `m6a-large` NodePool |
-| `scripts/up.sh` | Modify: point `kubectl` to the cluster and apply the NodePool before Velero |
+| `scripts/up.sh` | Modify: point `kubectl` to the cluster and apply the NodePool before Velero; apply `infra/aws/addons` between them (D-099) |
+| `infra/aws/cluster/eks.tf` | Modify: the `addons` block removed (D-099) |
+| `infra/aws/addons/providers.tf`, `infra/aws/addons/addons.tf` | Create: root with the two EKS add-ons (D-099) |
+| `scripts/down.sh` | Modify: destroy `infra/aws/addons` after `infra/aws/backup` (D-099) |
 | `infra/aws/gitops/argocd.tf` | Modify: requests and memory limits of the six Argo CD components |
 | `infra/aws/backup/velero.tf` | Modify: Velero requests and memory limit |
 | `platform/aws/airflow.yaml` | Modify: Airflow components and log groomers |
@@ -55,7 +59,8 @@ Phase: [06 — Workload Resource Sizing](../plan.md)
 | `platform/aws/duckdb/duckdb.yaml` | Modify: DuckDB |
 | `platform/aws/spark-operator.yaml` | Modify: Spark Operator controller and webhook |
 | `platform/aws/airbyte.yaml` | Modify: Airbyte components, values replaced |
-| `HOW_TO_RUN.md` | Modify: Appendix A.1, the NodePool step and the new `kubectl` position |
+| `HOW_TO_RUN.md` | Modify: Appendix A.1, the NodePool step and the new `kubectl` position; new step 6 for the add-ons, later steps renumbered (D-099) |
+| `docs/labs/lab_infrastructure_1.01.md` | Modify: skipping step 6 also skips the add-ons (D-099) |
 | `specs/06-workload-resource-sizing/plan.md` | Modify: scope, out of scope and "Done When"; status |
 | `specs/06-workload-resource-sizing/README.md` | Modify: 06.04 section and the end-to-end verification |
 
@@ -73,7 +78,7 @@ agent. Checks 1 to 6 run on the current cluster; checks 7 to 10 run at the next 
 | 4 | Automated | Values applied | After `apply` and the Argo CD sync, read each container's resources | Every container in the Design table has its CPU request and memory request = limit | Pending |
 | 5 | Automated | No BestEffort among the sized pods | QoS class of the platform pods | Only the Airbyte database and job pods have no requests | Pending |
 | 6 | Automated | Platform healthy on the current cluster | `kubectl -n argocd get applications`; restarts and `OOMKilled` after 15 minutes | 10 applications Healthy; no `OOMKilled` | Pending |
-| 7 | Automated | Platform on m6a.large after a bring-up | Nodes and their NodePool after `up.sh` | The platform pods run on `m6a-large` nodes | Pending |
+| 7 | Automated | Platform on m6a.large after a bring-up | Nodes and their NodePool after `up.sh` | Every node is m6a.large from the `m6a-large` NodePool, from the first node on (D-099) | Pending |
 | 8 | Automated | Bring-up with no overload | After `down.sh` and `up.sh`: applications, nodes, events | 10 applications Healthy; no node NotReady; no `OOMKilled`; no eviction for node pressure | Pending |
 | 9 | Automated | Work runs | An Airbyte sync and the Spark DAG run | Both complete | Pending |
 | 10 | Automated | Values hold under work | `scripts/measure-usage.sh` during check 9 | No container above its memory request; values above it are corrected (D-093) | Pending |

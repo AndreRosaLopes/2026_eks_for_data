@@ -56,6 +56,7 @@ Every check is run automatically by Claude:
 - [D-095 — Node Instance Type for the Platform](../../docs/decisions/095-node-instance-type.md)
 - [D-096 — Where the m6a.large NodePool Is Defined](../../docs/decisions/096-nodepool-location.md)
 - [D-097 — Values for Containers Without a Usable Measurement](../../docs/decisions/097-unmeasured-container-values.md)
+- [D-099 — Where the EKS Add-ons Are Created](../../docs/decisions/099-addon-location.md)
 
 **Divergences (principle 7):**
 

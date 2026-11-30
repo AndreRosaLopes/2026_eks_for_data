@@ -17,7 +17,7 @@ The lab installs Airbyte.
 
 - The infrastructure up, without Argo CD:
   [How to Run, Appendix A.1](../../HOW_TO_RUN.md#a1-bring-up-by-hand), steps 1 to 5. Skip
-  steps 6 to 10: no Velero, no restore, no Argo CD.
+  steps 6 to 11: no add-ons, no Velero, no restore, no Argo CD.
 - [Helm](https://helm.sh/docs/intro/install/) 3 and [yq](https://github.com/mikefarah/yq) 4, to
   read the chart values from the Argo CD manifests.
 

@@ -61,6 +61,7 @@ kubectl delete namespace ${databases//,/ } --ignore-not-found
 # 5. Argo CD, Velero, then the infrastructure (no prompt)
 terraform -chdir=infra/aws/gitops destroy -auto-approve
 terraform -chdir=infra/aws/backup destroy -auto-approve
+terraform -chdir=infra/aws/addons destroy -auto-approve
 terraform -chdir=infra/aws/cluster destroy -auto-approve
 
 # 6. EKS may recreate its log group after the destroy; the next apply fails if it exists
